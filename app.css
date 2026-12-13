@@ -105,6 +105,8 @@ summary .sub { font-weight: 400; }
 details.slim summary { padding: 9px 14px; font-size: 14px; }
 ul.plain { margin: 4px 0 8px; padding-left: 18px; color: var(--text2); }
 ul.plain li { margin: 3px 0; }
+ol.plain { margin: 4px 0 8px; padding-left: 22px; color: var(--text2); }
+ol.plain li { margin: 5px 0; }
 .dd h3 { font-size: 13px; margin: 10px 0 2px; color: var(--text3); }
 details.stop summary { color: var(--stop); }
 
@@ -173,6 +175,20 @@ pre.export { white-space: pre-wrap; background: var(--field); border: 1px solid 
 .meal .items { margin: 6px 0 0; }
 .meal .it { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--text2); padding: 2px 0; }
 .meal .it span:last-child { color: var(--muted); white-space: nowrap; }
+.meal .note { margin-top: 8px; }
+/* shopping list, recipe table, sauces (Food) */
+.rows .it { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--text2); padding: 5px 0; border-top: 1px solid var(--line2); }
+.rows .it:first-child { border-top: 0; }
+.rows .it span + span { color: var(--muted); white-space: nowrap; }
+table.rec { width: 100%; border-collapse: collapse; font-size: 13px; margin: 2px 0 12px; }
+table.rec th, table.rec td { padding: 6px 0 6px 10px; border-top: 1px solid var(--line2); text-align: right; white-space: nowrap; font-weight: 400; color: var(--muted); }
+table.rec thead th { border-top: 0; font-weight: 600; }
+table.rec tbody th { text-align: left; white-space: normal; padding-left: 0; color: var(--text2); }
+table.rec td:nth-child(2), table.rec thead th:nth-child(2) { color: var(--text); font-weight: 600; }
+.sauce { padding: 10px 0; border-top: 1px solid var(--line2); font-size: 14px; color: var(--text2); }
+.sauce:first-child { border-top: 0; padding-top: 2px; }
+.sauce .name { font-weight: 600; color: var(--text); }
+.sauce .sub { margin-bottom: 4px; }
 
 /* trends */
 .spark { width: 100%; height: auto; aspect-ratio: 300 / 80; display: block; }

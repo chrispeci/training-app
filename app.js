@@ -7,7 +7,7 @@ const DOW = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const DAYNAME = { sun: 'Sunday', mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday' };
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const REST_SECONDS = 120;
-const VERSION = 19; // shown at the bottom of Body, so you can tell which version the phone is running
+const VERSION = 20; // shown at the bottom of Body, so you can tell which version the phone is running
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -22,6 +22,8 @@ const dowOf = k => DOW[parse(k).getDay()];
 const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 86400000);
 const short = k => { const d = parse(k); return `${DAYNAME[dowOf(k)].slice(0, 3)} ${d.getDate()} ${MON[d.getMonth()]}`; };
 const weekOf = k => Math.floor(daysBetween(P.block.start, k) / 7) + 1;
+const blockOver = k => weekOf(k) > P.block.weeks;
+const blockLabel = k => blockOver(k) ? `Block ${P.block.number} finished` : weekOf(k) < 1 ? `Before block ${P.block.number}` : `Block ${P.block.number}, week ${weekOf(k)}`;
 
 /* ---------- storage ---------- */
 const LS = {
@@ -60,7 +62,11 @@ function resolveItems(items, loc, wk) {
       // an alternate-week option belongs to the main exercise, not to its home/gym replacement
       if (a.ex && a.ex !== it.ex && !('orInstead' in a)) delete r.orInstead;
     }
-    else if (it.targetByWeek && it.targetByWeek[wk]) r.target = it.targetByWeek[wk];
+    else if (it.targetByWeek) {
+      // past the last listed week, keep the last listed target (it used to drop back to the week-4 one)
+      const w = Object.keys(it.targetByWeek).map(Number).filter(n => n <= wk).sort((a, b) => b - a)[0];
+      if (w != null) r.target = it.targetByWeek[w];
+    }
     delete r.alt;
     return r;
   });
@@ -104,7 +110,11 @@ const plyoDue = k => plyoFreq() === 'daily' || daysBetween(P.block.start, k) % 2
 const runDay = k => P.run.days.includes(dowOf(k));
 const isSaunaDay = k => sessionBlocks(sessionIdFor(k), k).some(b => /sauna/i.test(b.name));
 const waterTarget = k => (isSaunaDay(k) ? P.food.water.saunaDayLitres : P.food.water.targetLitres) * 1000;
-const protein = () => settings().protein || P.food.protein.current;
+/* Beef or chicken week: your switch wins, until the program moves its 'since' date. Then the program's pick applies again. */
+const protein = () => { const s = settings(), fp = P.food.protein; return (s.protein && s.proteinSince === fp.since ? s.protein : null) || fp.current; };
+const MEALS = ['shake', 'lunch', 'dinner', 'dessert'];
+const mealItems = m => m.items || m[protein()] || [];
+const mealNote = m => typeof m.note === 'string' ? m.note : (m.note && m.note[protein()]) || '';
 const painClass = v => v == null ? '' : v >= 6 ? 'red' : v >= 3 ? 'amber' : '';
 
 /* ---------- UI state ---------- */
@@ -176,12 +186,12 @@ function render() {
 function viewToday() {
   const k = S.date, d = day(k), plan = planFor(k), wk = weekOf(k), isToday = k === today();
   const head = `<div class="top">
-      <div style="flex:1"><h1>${isToday ? 'Today' : esc(DAYNAME[dowOf(k)])}</h1><div class="sub">${esc(short(k))} · Block ${P.block.number}, week ${wk}</div></div>
+      <div style="flex:1"><h1>${isToday ? 'Today' : esc(DAYNAME[dowOf(k)])}</h1><div class="sub">${esc(short(k))} · ${esc(blockLabel(k))}</div></div>
       <button class="arrow" data-act="day" data-n="-1" aria-label="Previous day">‹</button>
       <button class="arrow" data-act="day" data-n="1" aria-label="Next day">›</button></div>
     <div class="chips">${plan.fastDay ? '<span class="chip acc">Fast day</span>' : ''}
       ${!isToday ? '<button class="chip" data-act="toToday">Back to today</button>' : ''}
-      ${wk === 6 ? '<span class="chip">Deload week</span>' : ''}</div>`;
+      ${wk === P.block.weeks ? '<span class="chip">Deload week</span>' : ''}</div>`;
   if ((!d.check && k <= today()) || d.editCheck) return head + viewCheck(k, d);  // a future day skips the check so you can see its plan
   return head + viewDay(k, d);
 }
@@ -252,10 +262,11 @@ function viewDay(k, d) {
       }
       case 'meal': {
         const m = (plan.fastDay ? P.food.meals.fast : P.food.meals.normal)[t.meal];
+        if (!m) return '';  // this kind of day doesn't have that meal (no dessert on a fast day)
         const mk = 'meal_' + t.meal;
         const open = !!S.mealOpen[k + ':' + t.meal];
-        const items = m.items || m[protein()] || [];
-        const list = open ? `<div class="meal"><div class="items">${items.map(([n, a]) => `<div class="it"><span>${esc(n)}</span><span>${esc(a)}</span></div>`).join('')}</div></div>` : '';
+        const items = mealItems(m), mn = mealNote(m);
+        const list = open ? `<div class="meal"><div class="items">${items.map(([n, a]) => `<div class="it"><span>${esc(n)}</span><span>${esc(a)}</span></div>`).join('')}</div>${mn ? `<div class="note">${esc(mn)}</div>` : ''}</div>` : '';
         return tick(mk, esc(m.name), open ? 'Tap to hide portions' : 'Tap for portions', `data-act="meal" data-m="${t.meal}"`, list);
       }
       case 'plyo':
@@ -293,7 +304,8 @@ function viewSession() {
   html += guidelinesBox();
   if (P.library && P.library.items && P.library.items.length) html += `<button class="slimrow" data-act="library">Library <span class="sub">· approved swaps</span><span class="chev">›</span></button>`;
   const wk = weekOf(k);
-  if (P.block.weekNotes[wk]) html += `<div class="note" style="margin:-2px 2px 10px">${esc(P.block.weekNotes[wk])}</div>`;
+  const wkNote = P.block.weekNotes[wk] || (blockOver(k) ? P.block.afterNote : '');
+  if (wkNote) html += `<div class="note" style="margin:-2px 2px 10px">${esc(wkNote)}</div>`;
 
   blocks.forEach((b, bi) => {
     if (b.useBlock === 'plyo' && (stop || !plyoDue(k))) {
@@ -438,7 +450,7 @@ function viewFood() {
   const done = d.done || {};
   const water = d.water || 0, target = waterTarget(k);
   let html = `<div class="top"><div style="flex:1"><h1>Food</h1><div class="sub">${esc(short(k))}</div></div>
-    <button class="arrow" data-act="day" data-n="-1">‹</button><button class="arrow" data-act="day" data-n="1">›</button></div>
+    <button class="arrow" data-act="day" data-n="-1" aria-label="Previous day">‹</button><button class="arrow" data-act="day" data-n="1" aria-label="Next day">›</button></div>
     <div class="chips"><span class="chip ${fast ? 'acc' : ''}">${fast ? 'Fast day' : 'Normal day'}</span>
     <button class="chip" data-act="protein">${pr === 'beef' ? 'Beef week' : 'Chicken week'} ⇄</button></div>`;
   if (fast) html += `<div class="alert warn" style="color:var(--text2)">${esc(P.food.fastDayRule)}</div>`;
@@ -446,12 +458,12 @@ function viewFood() {
     <button class="btn ghost sm" data-act="water" data-n="-${P.food.water.tapMl}" aria-label="Undo">−</button>
     <button class="btn sm" data-act="water" data-n="${P.food.water.tapMl}">+ ${P.food.water.tapMl} ml</button></div>
     <div class="wbar"><i style="width:${Math.min(100, water / target * 100)}%"></i></div></div>`;
-  ['shake', 'lunch', 'dinner'].forEach(m => {
-    const meal = meals[m], items = meal.items || meal[pr] || [];
+  MEALS.filter(m => meals[m]).forEach(m => {
+    const meal = meals[m], items = mealItems(meal), mn = mealNote(meal);
     const key = 'meal_' + m;
     html += `<div class="card meal"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1"><h2>${esc(meal.name)}</h2><div class="sub">${esc(meal.time)}</div></div>
       <button class="tick ${done[key] ? 'on' : ''}" data-act="tick" data-k="${key}" aria-label="Eaten"></button></div>
-      <div class="items">${items.map(([n, a]) => `<div class="it"><span>${esc(n)}</span><span>${esc(a)}</span></div>`).join('')}</div></div>`;
+      <div class="items">${items.map(([n, a]) => `<div class="it"><span>${esc(n)}</span><span>${esc(a)}</span></div>`).join('')}</div>${mn ? `<div class="note">${esc(mn)}</div>` : ''}</div>`;
   });
   html += `<div class="card"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b>Creatine</b> <span class="muted">${esc(P.food.creatine)}</span></div>
     <button class="tick ${done.creatine ? 'on' : ''}" data-act="tick" data-k="creatine" aria-label="Taken"></button></div></div>`;
@@ -459,19 +471,27 @@ function viewFood() {
   html += `<p class="note" style="margin:0 2px 4px">Day: ${esc(total)}</p>`;
   html += `<div class="lbl">Ate something else?</div><textarea class="field" data-in="foodExtra" placeholder="What and roughly how much">${esc(d.foodExtra || '')}</textarea>${saveBtn('food')}`;
 
-  const sh = P.food.shopping, bc = P.food.batchCook;
-  const li = arr => (arr || []).map(x => Array.isArray(x) ? `<li>${esc(x[0])}${x[1] ? ` <span class="muted">× ${esc(x[1])}</span>` : ''}</li>` : `<li>${esc(x)}</li>`).join('');
-  html += `<div class="lbl">This week · ${pr === 'beef' ? 'Beef' : 'Chicken'}</div>
-    <details><summary>Shopping list</summary><div class="dd">
-      <h3>Aldi</h3><ul class="plain">${li(sh.aldi.everyWeek)}${li(sh.aldi[pr])}</ul>
-      <h3>Aldi, when low</h3><ul class="plain">${li(sh.aldi.whenLow)}</ul>
-      <h3>Woolworths</h3><ul class="plain">${li(sh.woolworths.everyWeek)}</ul>
-      <h3>Online</h3><ul class="plain">${li(sh.online)}</ul></div></details>
-    <details><summary>Batch cook <span class="sub">· ${bc.minutes} min</span></summary><div class="dd">
-      <h3>Rice</h3><ol class="plain">${li(bc.rice)}</ol>
-      <h3>${pr === 'beef' ? 'Beef' : 'Chicken'}</h3><ol class="plain">${li(bc[pr])}</ol>
-      <h3>Portioning</h3><ol class="plain">${li(bc.portioning)}</ol></div></details>
-    <p class="note" style="margin:4px 2px">${esc(bc.nightly)}</p>`;
+  const sh = P.food.shopping, ck = P.food.cook;
+  html += `<div class="lbl">This week · ${pr === 'beef' ? 'Beef' : 'Chicken'}</div>`;
+  if (!sh.lists || !ck) return html + `<p class="note" style="margin:0 2px">The plan saved on this phone is an older one. Go to Body and tap Update app.</p>`;
+  const forWeek = x => !x.when || x.when === pr;
+  const pick = x => typeof x === 'string' ? x : (x && x[pr]) || '';   // a step can be the same both weeks, or differ by week
+  const li = arr => (arr || []).map(pick).filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('');
+  const shopRow = x => Array.isArray(x) ? `<div class="it"><span>${esc(x[0])}</span><span>${esc(x[1] || '')}</span></div>` : `<div class="it"><span>${esc(x)}</span></div>`;
+  html += `<details><summary>Shopping list</summary><div class="dd">
+      ${sh.lists.filter(forWeek).map(l => `<h3>${esc(l.title)}</h3><div class="rows">${l.items.map(shopRow).join('')}</div>`).join('')}</div></details>
+    <details><summary>Cook plan <span class="sub">· ${ck.sessions.length} cooks a week</span></summary><div class="dd">
+      <p class="note" style="margin-top:0">${esc(ck.intro)}</p>
+      ${ck.sessions.map(c => `<h3>${esc(c.title)} <span class="sub">· ${esc(c.sub)}</span></h3><ol class="plain">${li(c.steps)}</ol>`).join('')}
+      <h3>Every night</h3><p class="note" style="margin-top:2px">${esc(ck.nightly)}</p></div></details>`;
+  const rc = ck.recipes[pr];
+  if (rc) html += `<details><summary>Recipe <span class="sub">· ${esc(rc.name)}</span></summary><div class="dd">
+      <table class="rec"><thead><tr><th></th>${rc.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead>
+      <tbody>${rc.ingredients.map(r => `<tr>${r.map((c, i) => i ? `<td>${esc(c)}</td>` : `<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</tbody></table>
+      <ol class="plain">${li(rc.steps)}</ol></div></details>`;
+  const sauces = (ck.sauces || []).filter(forWeek);
+  if (sauces.length) html += `<details><summary>Sauces <span class="sub">· ${sauces.length}</span></summary><div class="dd">
+      ${sauces.map(x => `<div class="sauce"><div class="name">${esc(x.name)}</div><div class="sub">${esc(x.use)}</div><div>${esc(x.text)}</div></div>`).join('')}</div></details>`;
   return html;
 }
 
@@ -584,7 +604,7 @@ function threeHardWarning(k) {
 /* ----- Export ----- */
 function exportText() {
   const end = today(), start = addDays(end, -6);
-  const lines = [`Training log ${short(start)} – ${short(end)} (block ${P.block.number}, week ${weekOf(end)})`,
+  const lines = [`Training log ${short(start)} – ${short(end)} (${blockOver(end) ? `block ${P.block.number} finished, week ${weekOf(end)} since its start` : `block ${P.block.number}, week ${weekOf(end)}`})`,
     `Settings: plyos ${plyoFreq()}, run stage ${runStage()}, ${protein()} week${Object.entries(P.exercises).filter(([, e]) => e.ladder).map(([id, e]) => `, ${e.name.toLowerCase()} rung ${rungOf(id)}`).join('')}`, ''];
   for (let i = 0; i < 7; i++) {
     const k = addDays(start, i), d = day(k), plan = planFor(k), sid = sessionIdFor(k), s = P.sessions[sid], loc = locFor(sid, k);
@@ -619,7 +639,7 @@ function exportText() {
     const dn = d.done || {};
     const bits = [];
     bits.push(`water ${((d.water || 0) / 1000).toFixed(1)}/${(waterTarget(k) / 1000).toFixed(1)} L`);
-    const ate = ['shake', 'lunch', 'dinner'].filter(m => dn['meal_' + m]);
+    const ate = MEALS.filter(m => dn['meal_' + m]);
     bits.push(ate.length ? 'ate ' + ate.join(', ') : 'no meals ticked');
     if (dn.creatine) bits.push('creatine');
     plan.timeline.filter(t => t.kind === 'ex' && dn['ex_' + t.ex]).forEach(t => bits.push((t.title || exName(t.ex)).toLowerCase()));
@@ -744,18 +764,22 @@ const ACT = {
   },
   stopRest() { S.rest = null; S.restBuzzed = false; paintRest(); },
   water(t) { upd(S.date, d => { d.water = Math.max(0, (d.water || 0) + +t.dataset.n); }); markDirty('food'); render(); },
-  protein() { setSetting('protein', protein() === 'beef' ? 'chicken' : 'beef'); render(); },
+  protein() { const s = settings(); s.protein = protein() === 'beef' ? 'chicken' : 'beef'; s.proteinSince = P.food.protein.since; LS.set('settings', s); render(); },
   plyoFreq(t) { setSetting('plyoFreq', t.dataset.val); render(); },
   runStage(t) { setSetting('runStage', t.dataset.val); render(); },
   theme(t) { setSetting('theme', t.dataset.val); applyTheme(); render(); },
   async update() {
     toast('Updating…');
     try {
-      // fetch fresh copies past every cache, then drop the offline cache and reload
+      if (navigator.onLine === false) throw new Error('offline');
+      const regs = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistrations() : [];
+      // r.update() really goes to the network (the offline cache can't answer it), so it fails when there's no connection.
+      // Only after it works is the saved copy dropped. Before build 20 an Update with no signal wiped the offline copy and left a blank page.
+      await Promise.all(regs.map(r => r.update()));
       await Promise.all(['./', 'index.html', 'app.css', 'app.js', 'sw.js', 'data/program.json', 'data/howto.json'].map(u => fetch(u, { cache: 'reload' }).catch(() => { })));
-      if ('serviceWorker' in navigator) { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); }
+      await Promise.all(regs.map(r => r.unregister()));
       if (window.caches) { const keys = await caches.keys(); await Promise.all(keys.map(k => caches.delete(k))); }
-    } catch (e) { }
+    } catch (e) { toast('No connection. Update when you\'re back online.'); return; }
     location.reload();
   },
   async copyExport() { toast(await copyText(exportText()) ? 'Copied. Paste it into the chat.' : 'Select the text and copy it'); },
@@ -766,7 +790,9 @@ const ACT = {
   restore() {
     try {
       const all = JSON.parse($('#restoreText').value);
-      Object.entries(all).forEach(([k, v]) => localStorage.setItem(k, v));
+      // a real backup is an object of saved entries; valid-looking junk (a number, a list, {}) used to say "Restored"
+      if (!all || typeof all !== 'object' || Array.isArray(all) || !Object.keys(all).some(k => k === 'settings' || k.startsWith('day:'))) throw new Error('not a backup');
+      Object.entries(all).forEach(([k, v]) => localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)));
       toast('Restored'); back(); applyTheme();
     } catch (e) { toast("That doesn't look like a backup"); }
   }
