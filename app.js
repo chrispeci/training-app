@@ -7,7 +7,7 @@ const DOW = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const DAYNAME = { sun: 'Sunday', mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday' };
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const REST_SECONDS = 120;
-const VERSION = 20; // shown at the bottom of Body, so you can tell which version the phone is running
+const VERSION = 21; // shown at the bottom of Body, so you can tell which version the phone is running
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -563,9 +563,28 @@ function trends() {
   const bars = checks.map(c => c ? `<i class="${painClass(c.backPain) || ''}" style="height:${Math.max(5, (c.backPain || 0) * 10)}%"></i>` : '<i class="none"></i>').join('');
   const logged = checks.filter(Boolean), clear = logged.filter(c => !kneeFlags(c).length).length;
   const dots = checks.map(c => `<i class="${c ? (kneeFlags(c).length ? 'bad' : 'ok') : ''}"></i>`).join('');
-  return `<div class="card"><div class="sub">Weight</div>${spark}</div>
+  return `<div class="card"><div class="sub">Weight</div>${spark}${weekLine()}</div>
     <div class="card"><div class="sub" style="margin-bottom:6px">Morning back pain</div><div class="bars">${bars}</div></div>
     <div class="card"><div class="sub" style="margin-bottom:6px">Knee checks clear · ${clear} of ${logged.length} logged</div><div class="dots">${dots}</div></div>`;
+}
+
+/* Weekly weight line: this week's average weigh-in against last week's, next to the target loss. */
+function weekLine() {
+  const band = (P.trends || {}).weeklyLossKg;
+  if (!band) return '';
+  const avgOf = (from, to) => {
+    const v = [];
+    for (let i = from; i <= to; i++) { const c = day(addDays(today(), -i)).check; const x = c ? parseFloat(String(c.weightKg ?? '').replace(',', '.')) : NaN; if (Number.isFinite(x) && x > 0) v.push(x); }
+    return v.length >= 3 ? v.reduce((a, b) => a + b, 0) / v.length : null;
+  };
+  const now = avgOf(0, 6), prev = avgOf(7, 13);
+  const target = `Target: lose ${band[0]}–${band[1]} kg a week.`;
+  if (now == null || prev == null) return `<div class="weekline"><div class="sub">${esc(target)} Needs 3 weigh-ins in each of the last 2 weeks.</div></div>`;
+  const loss = prev - now;
+  const [cls, word] = loss > band[1] ? ['amber', 'faster than target'] : loss >= band[0] ? ['ok', 'on track'] : loss >= 0 ? ['amber', 'slower than target'] : ['amber', 'gaining'];
+  const change = loss >= 0 ? `−${loss.toFixed(2)} kg` : `+${(-loss).toFixed(2)} kg`;
+  return `<div class="weekline"><div><b class="num">${change}</b> <span class="sub">this week vs last</span> <span class="tag ${cls}">${word}</span></div>
+    <div class="sub">${esc(target)} ${esc(band[2] || '')}</div></div>`;
 }
 
 /* ----- Sheets ----- */

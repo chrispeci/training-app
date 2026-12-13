@@ -8,9 +8,9 @@
    "claude/health-admin.md (13 Dec 2026)",
    "baseline.md (23 Nov 2026)"
   ],
-  "dataVersion": 10,
+  "dataVersion": 11,
   "updated": "2026-12-13",
-  "status": "Matches meal-plan.md v3.3 and program.md v1.8 (13 Dec 2026). Food rebuilt: one sauced main a week (beef bolognese or Marry Me chicken, with pasta) eaten for lunch and dinner in identical containers, a separate evening dessert on normal days, no kiwi, sauces (smoky chilli yoghurt on beef weeks; lemon tahini and honey-soy glaze on fast days), two cooks a week (Sunday covers Mon–Thu, Thursday night covers Fri–Sun). New food keys: meals.*.dessert, meal note, shopping.lists, cook (sessions, recipes, sauces), protein.since. The old shopping.aldi/woolworths/online and batchCook keys are kept only so app builds before 20 still open the Food tab; remove them at the next data change. Block 1 ended 13 Dec: block.afterNote shows until Block 2 is set. Surgery is no longer booked, so the surgery lines are gone from the week notes and past appointments are pruned. Earlier (dataVersion 9, 25 Nov): Matches program.md v1.7: recovery kit. Thoracic extension is on the foam roller (towel when away). New exercise ids ballRelease (Sun mobility, first) and cupping (optional block on Sun). Ankle-strap inversion added to the knee rules' on-hold list and to the 3 Dec physio questions. Earlier, v1.6.3: Lower B's gym B2 is the gym's seated leg curl (ham curl) machine, curled to 90° only (Chris confirmed the machine 24 Nov). v1.6.2: the morning loosening flow is live as a 6:00 row on Today every day (timeline kind \"ex\": tap opens its how-to; kneeOffNote shows when the knee check is off), and the back routine's walk or march is now only the fallback if the flow is skipped. Earlier (v1.6/v1.6.1): rear delt raise added to the Upper A accessory block; standing hip flexor raise alternates weekly with side-plank hip abduction on Lower B. New top-level library section: approved exercises that are not in a session slot (status bench) plus what each one swaps with. Eight new exercise ids: rearDeltRaise, hipFlexorRaise, halfKneelingHipLoad, pigeonRaise, frogStand, proneStickExtension, eveningStretch, morningFlow. Their how-tos carry an Instagram demo link. Live app build v14 (24 Nov) shows the library, demo links and the handstand ladder. Appointments include the four bookings added on 23 Nov (dentist ×3, City Cave)."
+  "status": "dataVersion 11 (13 Dec 2026): weekly weight line on Body (trends.weeklyLossKg); this week is chicken. Matches meal-plan.md v3.3 and program.md v1.8 (13 Dec 2026). Food rebuilt: one sauced main a week (beef bolognese or Marry Me chicken, with pasta) eaten for lunch and dinner in identical containers, a separate evening dessert on normal days, no kiwi, sauces (smoky chilli yoghurt on beef weeks; lemon tahini and honey-soy glaze on fast days), two cooks a week (Sunday covers Mon–Thu, Thursday night covers Fri–Sun). New food keys: meals.*.dessert, meal note, shopping.lists, cook (sessions, recipes, sauces), protein.since. The old shopping.aldi/woolworths/online and batchCook keys are kept only so app builds before 20 still open the Food tab; remove them at the next data change. Block 1 ended 13 Dec: block.afterNote shows until Block 2 is set. Surgery is no longer booked, so the surgery lines are gone from the week notes and past appointments are pruned. Earlier (dataVersion 9, 25 Nov): Matches program.md v1.7: recovery kit. Thoracic extension is on the foam roller (towel when away). New exercise ids ballRelease (Sun mobility, first) and cupping (optional block on Sun). Ankle-strap inversion added to the knee rules' on-hold list and to the 3 Dec physio questions. Earlier, v1.6.3: Lower B's gym B2 is the gym's seated leg curl (ham curl) machine, curled to 90° only (Chris confirmed the machine 24 Nov). v1.6.2: the morning loosening flow is live as a 6:00 row on Today every day (timeline kind \"ex\": tap opens its how-to; kneeOffNote shows when the knee check is off), and the back routine's walk or march is now only the fallback if the flow is skipped. Earlier (v1.6/v1.6.1): rear delt raise added to the Upper A accessory block; standing hip flexor raise alternates weekly with side-plank hip abduction on Lower B. New top-level library section: approved exercises that are not in a session slot (status bench) plus what each one swaps with. Eight new exercise ids: rearDeltRaise, hipFlexorRaise, halfKneelingHipLoad, pigeonRaise, frogStand, proneStickExtension, eveningStretch, morningFlow. Their how-tos carry an Instagram demo link. Live app build v14 (24 Nov) shows the library, demo links and the handstand ladder. Appointments include the four bookings added on 23 Nov (dentist ×3, City Cave)."
  },
  "block": {
   "number": 1,
@@ -2137,14 +2137,14 @@
  },
  "food": {
   "protein": {
-   "current": "beef",
+   "current": "chicken",
    "since": "2026-12-14",
    "options": [
     "chicken",
     "beef"
    ],
    "sticky": true,
-   "note": "Beef week starts Mon 14 Dec 2026, chicken Mon 21 Dec, then alternating. The switch stays where you put it; a new 'since' date here resets it to 'current'."
+   "note": "Chris picks beef or chicken each week with the switch on Food; it stays where he puts it. 'since' only moves if he asks for a reset."
   },
   "water": {
    "targetLitres": 3,
@@ -3020,6 +3020,11 @@
    "weight7DayAverage",
    "morningBackPain",
    "kneeChecksClear"
+  ],
+  "weeklyLossKg": [
+   0.45,
+   0.63,
+   "Calories only change at the 2-weekly check-in, not off one week."
   ]
  },
  "appearance": {
