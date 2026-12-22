@@ -7,7 +7,7 @@ const DOW = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const DAYNAME = { sun: 'Sunday', mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday' };
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const REST_SECONDS = 60;
-const VERSION = 22; // shown at the bottom of Body, so you can tell which version the phone is running
+const VERSION = 23; // shown at the bottom of Body, so you can tell which version the phone is running
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -395,9 +395,11 @@ function viewHowTo(id) {
   const h = H.exercises[id] || {}, lim = limitText(id);
   let html = `<div class="ov-top"><button class="back" data-act="back" aria-label="Back">‹</button><h1>${esc(exName(id))}</h1></div>`;
   if (h.img && h.img.length) {
-    html += `<div class="photos n${h.img.length} ${h.kind === 'diagram' ? 'dia' : ''}">${h.img.map(([f, cap]) => `<figure><img src="photos/${encodeURIComponent(f)}" alt="${esc(cap)}" loading="lazy"><figcaption>${esc(cap)}</figcaption></figure>`).join('')}</div>`;
+    const still = h.kind === 'still';
+    html += `<div class="photos n${h.img.length} ${still ? 'still c' + (h.cols || 1) : ''}">${h.img.map(([f, cap]) => `<figure${still ? ' data-act="bigPhoto"' : ''}><img src="photos/${encodeURIComponent(f)}" alt="${esc(cap)}" loading="lazy"><figcaption>${esc(cap)}</figcaption></figure>`).join('')}</div>`;
+    if (still && h.cols === 2) html += `<p class="note" style="margin:0 0 6px">Tap a picture to make it bigger.</p>`;
     if (h.imgNote) html += `<p class="note" style="margin:0 0 10px">${esc(h.imgNote)}</p>`;
-    if (h.kind === 'diagram') html += `<p class="note" style="margin:0 0 10px">Simple diagram, not a photo.</p>`;
+    if (h.credit) html += `<p class="credit"><a href="${esc(h.credit[1])}" target="_blank" rel="noopener">${esc(h.credit[0])}</a></p>`;
   } else html += `<p class="note" style="margin:0 0 10px">No picture for this one yet.</p>`;
   const b = h.b || [], lbl = ['Set-up', 'Move', 'Watch out'];
   if (b.length) html += `<div class="card b3">${b.map((x, n) => `<div><b>${lbl[n] || ''}</b>${esc(x)}</div>`).join('')}</div>`;
@@ -749,6 +751,7 @@ const ACT = {
     const all = settings().rungs || {}; all[id] = { r, base: P.exercises[id].rung }; setSetting('rungs', all);
     toast(`Rung ${r} saved`); render();
   },
+  bigPhoto(t) { t.classList.toggle('big'); },
   howto(t) { pushOverlay({ type: 'howto', ex: t.dataset.ex, fromSheet: !!S.sheet }); },
   meal(t) { const key = S.date + ':' + t.dataset.m; S.mealOpen[key] = !S.mealOpen[key]; render(); },
   video() { S.stack[S.stack.length - 1].video = true; const ov = $('#overlay'); S.stack[S.stack.length - 1].scroll = ov.scrollTop; render(); },
@@ -815,6 +818,10 @@ const ACT = {
     } catch (e) { toast("That doesn't look like a backup"); }
   }
 };
+
+// No zooming: block the iPhone pinch gesture and any two-finger move. (Double-tap zoom is off in app.css.)
+['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]');

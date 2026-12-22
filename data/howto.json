@@ -182,25 +182,31 @@
   },
   "boxSitToStand": {
    "b": [
-    "Sit on a knee-height box, one foot on the floor, the other leg out in front.",
-    "Stand up on the one leg, then sit back down slowly.",
+    "Sit on a knee-height box or bench, one foot flat, the other leg out in front.",
+    "Lean forward and stand up on the one leg, then sit back down slowly.",
     "Knee caving in, or dropping onto the box."
    ],
    "img": [
     [
-     "d_boxSitToStand__0.svg",
-     "Sit, one leg out in front"
+     "s_boxSitToStand__0.jpg",
+     "1. Sit, one leg out in front"
     ],
     [
-     "d_boxSitToStand__1.svg",
-     "Halfway"
+     "s_boxSitToStand__1.jpg",
+     "2. Lean forward and drive up on one leg"
     ],
     [
-     "d_boxSitToStand__2.svg",
-     "Stand tall on the one leg"
+     "s_boxSitToStand__2.jpg",
+     "3. Stand tall"
     ]
    ],
-   "kind": "diagram"
+   "kind": "still",
+   "cols": 2,
+   "imgNote": "She lets the other foot touch down at the top. Keep yours just off the floor if you can.",
+   "credit": [
+    "Stills: \"Single Leg Sit to Stand\" by Onyx Athletic Perfomance on YouTube, CC BY licence",
+    "https://www.youtube.com/watch?v=shXvZcZBs0Q"
+   ]
   },
   "handstandWall": {
    "b": [
@@ -251,25 +257,30 @@
   },
   "pikePushUpRaised": {
    "b": [
-    "Feet on a bench, hands on the floor, hips high so your body makes an upside-down V.",
-    "Lower the top of your head toward the floor in front of your hands, press back up.",
+    "Feet up on a bench or couch, hands on the floor, hips high.",
+    "Lower the top of your head toward the floor in front of your hands, then press back up.",
     "Hips dropping so it turns into a normal push-up."
    ],
    "img": [
     [
-     "d_pikePushUpRaised__0.svg",
-     "Start: hips high"
+     "s_pikePushUpRaised__0.jpg",
+     "1. Top: hips high, arms locked"
     ],
     [
-     "d_pikePushUpRaised__1.svg",
-     "Halfway"
+     "s_pikePushUpRaised__1.jpg",
+     "2. Halfway down"
     ],
     [
-     "d_pikePushUpRaised__2.svg",
-     "Bottom: head ahead of hands"
+     "s_pikePushUpRaised__2.jpg",
+     "3. Bottom: head in front of your hands"
     ]
    ],
-   "kind": "diagram"
+   "kind": "still",
+   "cols": 2,
+   "credit": [
+    "Stills: \"Pike Push Up with Feet Elevated\" by Lance Goyke on YouTube, CC BY licence",
+    "https://www.youtube.com/watch?v=Z7QvNiUtjwQ"
+   ]
   },
   "chestSupportedRow": {
    "b": [
@@ -673,20 +684,25 @@
   "copenhagenPlank": {
    "b": [
     "Side on, forearm on the floor, top knee on a bench.",
-    "Lift your hips so your body is straight, bottom leg hanging under the bench. Hold.",
+    "Lift your hips so your body is straight and bring the bottom leg up under the bench. Hold.",
     "Hips sagging."
    ],
    "img": [
     [
-     "d_copenhagenPlank__0.svg",
-     "Hold: straight line, knee on the bench"
+     "s_copenhagenPlank__0.jpg",
+     "1. Set up: top knee on the bench, forearm down"
     ],
     [
-     "d_copenhagenPlank__1.svg",
-     "Not this: hips sagging"
+     "s_copenhagenPlank__1.jpg",
+     "2. Hold: hips up, body straight, bottom leg up under the bench"
     ]
    ],
-   "kind": "diagram"
+   "kind": "still",
+   "cols": 1,
+   "credit": [
+    "Stills: \"Copenhagen plank - short lever\" by Kim Schaper on YouTube, CC BY licence",
+    "https://www.youtube.com/watch?v=AQ6VzxaJem0"
+   ]
   },
   "singleLegRdl": {
    "b": [
@@ -733,37 +749,47 @@
    ],
    "img": [
     [
-     "d_lSitTuck__0.svg",
-     "Start: arms locked, shoulders down"
+     "s_lSitTuck__0.jpg",
+     "1. Start: arms locked, shoulders down"
     ],
     [
-     "d_lSitTuck__1.svg",
-     "Halfway"
-    ],
-    [
-     "d_lSitTuck__2.svg",
-     "Hold: knees at hip height"
+     "s_lSitTuck__1.jpg",
+     "2. Hold: knees up to hip height"
     ]
    ],
-   "kind": "diagram"
+   "kind": "still",
+   "cols": 2,
+   "credit": [
+    "Stills: \"How to L Sit with Perfect form | L Sit Progressions\" by Termar Lawton on YouTube, CC BY licence",
+    "https://www.youtube.com/watch?v=KsYapfzQh4A"
+   ]
   },
   "suitcaseCarry": {
    "b": [
-    "One heavy dumbbell or kettlebell in one hand.",
-    "Walk tall for the distance, then swap hands.",
+    "One heavy dumbbell or kettlebell beside one foot. Pick it up with a flat back.",
+    "Stand tall and walk the distance with it in one hand, then swap hands.",
     "Leaning to either side."
    ],
    "img": [
     [
-     "d_suitcaseCarry__0.svg",
-     "One hand loaded, walk tall"
+     "s_suitcaseCarry__0.jpg",
+     "1. Pick it up with one hand"
     ],
     [
-     "d_suitcaseCarry__1.svg",
-     "Not this: leaning"
+     "s_suitcaseCarry__1.jpg",
+     "2. Stand tall, shoulders level"
+    ],
+    [
+     "s_suitcaseCarry__2.jpg",
+     "3. Walk. One hand only"
     ]
    ],
-   "kind": "diagram"
+   "kind": "still",
+   "cols": 2,
+   "credit": [
+    "Stills: \"Suitcase Carry For Core Strength & Endurance\" by REACH Rehab + Chiropractic Performance Center on YouTube, CC BY licence",
+    "https://www.youtube.com/watch?v=rMQZYi4mJ5o"
+   ]
   },
   "skipping": {
    "b": [
@@ -828,21 +854,27 @@
   },
   "seatedLegLift": {
    "b": [
-    "Sit on the floor, legs straight, hands on the floor beside your knees.",
+    "Sit on the floor, legs straight, hands on the floor beside your thighs.",
     "Lean forward a little and lift both heels off the floor, lower.",
     "Leaning back or bending your knees."
    ],
    "img": [
     [
-     "d_seatedLegLift__0.svg",
-     "Start: hands by your knees"
+     "s_seatedLegLift__0.jpg",
+     "1. Start: legs straight, hands by your thighs"
     ],
     [
-     "d_seatedLegLift__1.svg",
-     "Lift: both heels off the floor"
+     "s_seatedLegLift__1.jpg",
+     "2. Lift with a straight knee"
     ]
    ],
-   "kind": "diagram"
+   "kind": "still",
+   "cols": 1,
+   "imgNote": "The photo shows one leg at a time, which is the easier version. Yours is both heels together. Drop to one leg if both won't leave the floor.",
+   "credit": [
+    "Stills: \"How to L Sit with Perfect form | L Sit Progressions\" by Termar Lawton on YouTube, CC BY licence",
+    "https://www.youtube.com/watch?v=KsYapfzQh4A"
+   ]
   },
   "scapPressDown": {
    "b": [
@@ -852,33 +884,47 @@
    ],
    "img": [
     [
-     "d_scapPressDown__0.svg",
-     "Sink: shoulders up by your ears"
+     "s_scapPressDown__0.jpg",
+     "1. Sink: shoulders up by your ears"
     ],
     [
-     "d_scapPressDown__1.svg",
-     "Push down: body rises, arms stay straight"
+     "s_scapPressDown__1.jpg",
+     "2. Push down: body rises, neck long"
     ]
    ],
-   "kind": "diagram"
+   "kind": "still",
+   "cols": 2,
+   "credit": [
+    "Stills: \"Are You Doing DIPS Correctly? AVOID MISTAKES! [BARS + RINGS]\" by School of Calisthenics on YouTube, CC BY licence",
+    "https://www.youtube.com/watch?v=ZHvuqzdaZUQ"
+   ]
   },
   "elephantWalk": {
    "b": [
     "Fold forward, hands on the floor or a low step, knees soft.",
-    "Straighten one knee, then the other, like walking on the spot.",
+    "Bend one knee while you straighten the other, then swap, like walking on the spot.",
     "Bouncing, or rounding hard to reach."
    ],
    "img": [
     [
-     "d_elephantWalk__0.svg",
-     "Hands down, one knee straight, one bent"
+     "s_elephantWalk__0.jpg",
+     "1. Fold forward, hands down"
     ],
     [
-     "d_elephantWalk__1.svg",
-     "Swap, like walking on the spot"
+     "s_elephantWalk__1.jpg",
+     "2. From behind: one knee bends, the other straightens"
+    ],
+    [
+     "s_elephantWalk__2.jpg",
+     "3. Swap"
     ]
    ],
-   "kind": "diagram"
+   "kind": "still",
+   "cols": 2,
+   "credit": [
+    "Stills: \"Elephant walk: best lower back and hamstring stretch\" by Kit Laughlin (Stretch Therapy) on YouTube, CC BY licence",
+    "https://www.youtube.com/watch?v=Fu01tG0aYiM"
+   ]
   },
   "hamstringStretch": {
    "b": [
@@ -906,37 +952,55 @@
    ],
    "img": [
     [
-     "d_muscleUpNegative__0.svg",
-     "Start above the bar, arms locked"
+     "s_muscleUpNegative__0.jpg",
+     "1. Start above the bar, arms locked"
     ],
     [
-     "d_muscleUpNegative__1.svg",
-     "Lower slowly: elbows high, chest to the bar"
+     "s_muscleUpNegative__1.jpg",
+     "2. Lower into the dip, chest over the bar"
     ],
     [
-     "d_muscleUpNegative__2.svg",
-     "Finish in a full hang"
+     "s_muscleUpNegative__2.jpg",
+     "3. Come through: chin over the bar, elbows under"
+    ],
+    [
+     "s_muscleUpNegative__3.jpg",
+     "4. Finish in a full hang"
     ]
    ],
-   "kind": "diagram"
+   "kind": "still",
+   "cols": 2,
+   "credit": [
+    "Stills: \"How to Perform Muscle Ups - MU Training Progressions\" by Top Form Fitness on YouTube, CC BY licence",
+    "https://www.youtube.com/watch?v=rrQ3SKHMtdM"
+   ]
   },
   "archerPushUp": {
    "b": [
-    "Wide push-up position, hands turned out.",
+    "Wide push-up position, hands well outside your shoulders.",
     "Lower toward one hand while the other arm stays straight, push back up. Swap sides.",
     "Hips twisting."
    ],
    "img": [
     [
-     "d_archerPushUp__0.svg",
-     "From above. Top: hands wide"
+     "s_archerPushUp__0.jpg",
+     "1. Top: hands wide"
     ],
     [
-     "d_archerPushUp__1.svg",
-     "Lower toward one hand, other arm straight"
+     "s_archerPushUp__1.jpg",
+     "2. Lower toward one hand, other arm straight"
+    ],
+    [
+     "s_archerPushUp__2.jpg",
+     "3. Same bottom position from the side"
     ]
    ],
-   "kind": "diagram"
+   "kind": "still",
+   "cols": 1,
+   "credit": [
+    "Stills: \"How To Do Archer Push-up\" by Fitness Volt on YouTube, CC BY licence",
+    "https://www.youtube.com/watch?v=ZHNruO0JYW0"
+   ]
   },
   "platePinch": {
    "b": [
@@ -958,21 +1022,23 @@
   },
   "neckCurl": {
    "b": [
-    "Lean into a wall with your forehead on a folded towel, feet back a little.",
-    "Nod your chin down and up slowly. Then turn around and do the back of your head.",
+    "Folded towel between your head and the wall, feet a small step away so you lean into it.",
+    "Back of head: press back and nod slowly. Then face the wall, forehead on the towel, and nod the same way.",
     "Fast reps or too much lean."
    ],
    "img": [
     [
-     "d_neckCurl__0.svg",
-     "Forehead on a towel, chin up"
-    ],
-    [
-     "d_neckCurl__1.svg",
-     "Nod your chin down, slowly"
+     "s_neckCurl__1.jpg",
+     "Back of the head on a towel against the wall"
     ]
    ],
-   "kind": "diagram"
+   "kind": "still",
+   "cols": 1,
+   "imgNote": "Only the back-of-head half is pictured. The forehead half is the same thing facing the wall.",
+   "credit": [
+    "Stills: \"4 Isometric Strength Exercises for Neck Pain\" by Physio REHAB (Tim Keeley) on YouTube, CC BY licence",
+    "https://www.youtube.com/watch?v=j9Gy2HFo7W0"
+   ]
   },
   "neckSideHold": {
    "b": [
