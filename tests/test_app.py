@@ -55,12 +55,12 @@ try:
         if k=='2026-12-30': ok('30 Dec has hops and jog stage a', 'Hops' in o and 'Stage a: Jog 1 min, walk 1 min × 6' in o, o[:200])
         if k=='2026-12-22':
             ok('Upper A content', all(x.lower() in o.lower() for x in ['Superset 1 · Heavy','Superset 4 · Pump','Weighted pull-up','Bench press','Feet-raised pike push-up','Incline dumbbell curl','Triceps pushdown','rest 90 s','Wall handstand','1A','4B']), o[-400:])
-            ok('bench load prefilled 80', pg.input_value('input[data-in=load][data-ex=benchPress]')=='80')
+            ok('bench: a kg box over each of the 3 sets, all prefilled 80', [b.input_value() for b in pg.locator('input[data-in=load][data-ex=benchPress]').all()]==['80','80','80'])
             pg.screenshot(path=OUT+'/shot_upperA.png')
             pg.fill('input[data-in=set][data-slot="1B"][data-i="0"]','8'); pg.dispatch_event('input[data-in=set][data-slot="1B"][data-i="0"]','change')
             r=pg.inner_text('#restbox'); ok('rest timer 1:30 after bench', '1:30' in r or '1:29' in r, r)
             pg.click('[data-act=stopRest]')
-        if k=='2026-12-23': ok('Lower A loads from program', pg.input_value('input[data-in=load][data-ex=trapBarDeadlift]')=='60' and pg.input_value('input[data-in=load][data-ex=legPress]')=='65' and 'Sauna + stretches' in o and 'Neck: ear to shoulder' in o)
+        if k=='2026-12-23': ok('Lower A loads from program', pg.locator('input[data-in=load][data-ex=trapBarDeadlift]').first.input_value()=='60' and pg.locator('input[data-in=load][data-ex=legPress]').first.input_value()=='65' and 'Sauna + stretches' in o and 'Neck: ear to shoulder' in o)
         ids=pg.evaluate("[...new Set([...document.querySelectorAll('#overlay [data-act=howto]')].map(b=>b.dataset.ex))]")
         for ex in ids:
             pg.evaluate("ex=>{S.stack.push({type:'howto',ex}); render();}",ex)
@@ -71,12 +71,15 @@ try:
                 bad=pg.evaluate("[...document.querySelectorAll('#overlay .photos img')].filter(i=>!i.naturalWidth).map(i=>i.src)")
                 if bad: imgs_bad+=bad
                 if ex in STILLS:
-                    info=pg.evaluate("()=>({still:!!document.querySelector('#overlay .photos.still'),n:document.querySelectorAll('#overlay .photos img').length,minw:Math.min(...[...document.querySelectorAll('#overlay .photos img')].map(i=>i.naturalWidth)),credit:(document.querySelector('#overlay .credit a')||{}).href||'',svg:[...document.querySelectorAll('#overlay .photos img')].some(i=>i.src.endsWith('.svg'))})")
-                    ok(f'real stills {ex}', info['still'] and info['n']>=1 and info['minw']>=600 and 'youtube.com/watch' in info['credit'] and not info['svg'] and 'diagram' not in h.lower(), info)
+                    info=pg.evaluate("()=>({still:!!document.querySelector('#overlay .photos.still'),n:document.querySelectorAll('#overlay .photos img').length,minw:Math.min(...[...document.querySelectorAll('#overlay .photos img')].map(i=>i.naturalWidth)),credit:document.querySelectorAll('#overlay .credit, #overlay .photos ~ p a').length,svg:[...document.querySelectorAll('#overlay .photos img')].some(i=>i.src.endsWith('.svg'))})")
+                    ok(f'real stills {ex}', info['still'] and info['n']>=1 and info['minw']>=600 and info['credit']==0 and not info['svg'] and 'diagram' not in h.lower(), info)
                     stills_seen.add(ex); pg.screenshot(path=OUT+f'/shot_{ex}.png', full_page=False)
                     if ex=='muscleUpNegative':
-                        w0=pg.evaluate("document.querySelector('#overlay .photos figure').getBoundingClientRect().width"); pg.click('#overlay .photos figure'); w1=pg.evaluate("document.querySelector('#overlay .photos figure').getBoundingClientRect().width"); pg.click('#overlay .photos figure'); w2=pg.evaluate("document.querySelector('#overlay .photos figure').getBoundingClientRect().width")
-                        ok('tap makes a still bigger and back', w1>w0*1.8 and abs(w2-w0)<1, (w0,w1,w2))
+                        pg.click('#overlay .photos figure'); pg.wait_for_selector('#viewer.on'); pg.wait_for_function("document.querySelector('#pvImg').complete && document.querySelector('#pvImg').naturalWidth>0")
+                        r=pg.evaluate("(()=>{const i=document.querySelector('#pvImg').getBoundingClientRect(); const n=document.querySelector('#pvImg'); return [i.width,i.height,n.naturalWidth,n.naturalHeight,innerWidth,innerHeight]})()")
+                        ok('tap opens the still full screen, whole', abs(r[0]-r[4])<1 and abs(r[0]/r[1]-r[2]/r[3])<0.02 and r[1]<=r[5], r)
+                        pg.evaluate("history.back()"); pg.wait_for_function("!document.querySelector('#viewer').classList.contains('on')")
+                        ok('Back closes the picture, the how-to stays', pg.evaluate("S.stack[S.stack.length-1].type")=='howto' and pg.locator('#overlay .photos figure').count()>=1)
                 if ex=='benchPress': pg.screenshot(path=OUT+f'/shot_{ex}.png')
             ov=pg.evaluate("document.documentElement.scrollWidth>document.documentElement.clientWidth || document.querySelector('#overlay').scrollWidth>document.querySelector('#overlay').clientWidth")
             ok(f'no sideways overflow {ex}', not ov)

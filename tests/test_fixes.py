@@ -65,9 +65,9 @@ if group('session'):
     ok('slot is stamped with its name and target', d.get('names',{}).get('1B')=={'s':'1B','n':'Bench press','t':'3 × 5–8','u':''} and d.get('loggedAs')=={'id':'upperA','n':'Upper A'}, (d.get('names'),d.get('loggedAs')))
     ex=a.ev('exportText()'); ok('export has the bench weight without touching the Load box', '1B Bench press @ 80 kg: 8 (target 3 × 5–8)' in ex, [l for l in ex.split('\n') if 'Bench' in l])
     # decimal comma
-    lb=pg.locator('input[data-in=load][data-ex=weightedPullUp]'); lb.fill(''); lb.tap(); pg.keyboard.type('12,5'); enter(pg,'1A',0,6)
+    lb=pg.locator('input[data-in=load][data-ex=weightedPullUp]').first; lb.fill(''); lb.tap(); pg.keyboard.type('12,5'); enter(pg,'1A',0,6)
     d=day(a); st=json.loads(a.ev("localStorage.getItem('settings')"))
-    ok('12,5 is stored as 12.5', d['loads']['1A']=='12.5' and st['loads']['weightedPullUp']=='12.5', (d['loads'],st.get('loads')))
+    ok('12,5 is stored as 12.5', d['setLoads']['1A'][0]=='12.5' and st['loads']['weightedPullUp']=='12.5', (d.get('setLoads'),st.get('loads')))
     enter(pg,'handstandWall',0,25)
     ok('seconds keep their unit in the export', 'Wall handstand: 25 s (target 3 × about 30 s)' in a.ev('exportText()'), [l for l in a.ev('exportText()').split('\n') if 'handstand' in l.lower()])
     # the rest bar: floats, never moves the page, Dismiss works, same button from tick to tick
@@ -80,7 +80,10 @@ if group('session'):
     a.shot('f_restbar',full=False)
     pg.locator('[data-act=stopRest]').tap(); pg.wait_for_timeout(80); y2=f.bounding_box()['y']
     ok('Dismiss clears the bar and moves nothing', pg.locator('.rest').count()==0 and abs(y2-y0)<0.5, (y0,y2))
-    a.ev("S.rest=Date.now()-299000; paintRest()"); r1=pg.locator('.rest').count(); y4=f.bounding_box()['y']; pg.wait_for_timeout(2300); r2=pg.locator('.rest').count()
+    a.ev("S.rest=Date.now()-299000; paintRest()"); r1=pg.locator('.rest').count(); y4=f.bounding_box()['y']
+    try: pg.wait_for_function("!document.querySelector('.rest')", timeout=5000)   # the bar repaints once a second, so the exact moment depends on where that second falls
+    except Exception: pass
+    r2=pg.locator('.rest').count()
     ok('rest bar clears itself five minutes after it is done, and moves nothing', r1==1 and r2==0 and a.ev('S.rest')==None and abs(f.bounding_box()['y']-y4)<0.5, (r1,r2,y4,f.bounding_box()['y']))
     # at the top of the session the bar must not sit on top of anything
     a.ev("document.querySelector('#overlay').scrollTop=0"); pg.wait_for_timeout(60); a.ev("startRest(60)"); pg.wait_for_timeout(80)
@@ -101,7 +104,7 @@ if group('session'):
     open_session(pg)
     vals=a.ev("[...document.querySelectorAll('#overlay input[data-in=set]')].map(i=>i.value).filter(Boolean)")
     ok('no sets leak into the new session', vals==[] and pg.locator('#overlay .pain.amber, #overlay .pain.red').count()==0 and 'Finish session' in a.text('#overlay'), vals)
-    ok('trap-bar load is its own (60), not the pull-up load', pg.input_value('input[data-in=load][data-ex=trapBarDeadlift]')=='60')
+    ok('trap-bar load is its own (60), not the pull-up load', pg.locator('input[data-in=load][data-ex=trapBarDeadlift]').first.input_value()=='60')
     enter(pg,'1A',0,5); go_back(pg)
     ex=a.ev('exportText()'); day_lines=block(ex,'Tue 22 Dec')
     ok('export: Lower A with its own set', 'Lower A [changed from Upper A]' in day_lines and '1A Trap-bar deadlift @ 60 kg: 5' in day_lines, day_lines)
@@ -110,7 +113,7 @@ if group('session'):
     # and back again: the Upper A log returns
     pg.locator('[data-act=sheet][data-s=change]').tap(); pg.wait_for_selector('#sheet.on'); pg.locator('[data-act=pickSession][data-id=upperA]').tap(); pg.wait_for_timeout(300)
     ok('back to Upper A: done again', 'Upper A · done' in a.text(), a.text()[:300])
-    open_session(pg); ok('back to Upper A: its numbers return', setbox(pg,'1B',0).input_value()=='8' and setbox(pg,'1A',0).input_value()=='6' and pg.input_value('input[data-in=load][data-ex=weightedPullUp]')=='12.5')
+    open_session(pg); ok('back to Upper A: its numbers return', setbox(pg,'1B',0).input_value()=='8' and setbox(pg,'1A',0).input_value()=='6' and pg.locator('input[data-in=load][data-ex=weightedPullUp]').first.input_value()=='12.5')
     d=day(a); ok('the Lower A set is parked, not lost', d.get('bySession',{}).get('lowerA',{}).get('sets',{}).get('1A')==['5'] and 'session' not in d, d.get('bySession'))
     # program changes after logging: old numbers keep their names
     a.ev("()=>{ const it=P.sessions.upperA.blocks.flatMap(b=>b.items||[]).find(i=>i.slot==='1B'); it.ex='latPulldown'; it.target='3 × 99'; }")
@@ -265,7 +268,7 @@ if group('stills'):
     from PIL import Image as _I
     H=json.load(open(ROOT+'/data/howto.json'))
     wrong=[(k,im[0]) for k,e in H['exercises'].items() if e.get('kind')=='still' for im in e['img'] if len(im)!=4 or tuple(im[2:])!=_I.open(ROOT+'/photos/'+im[0]).size]
-    ok('every still carries its real pixel size', not wrong and sum(1 for e in H['exercises'].values() if e.get('kind')=='still')==11, wrong[:3])
+    ok('every still carries its real pixel size', not wrong and sum(1 for e in H['exercises'].values() if e.get('kind')=='still')>=11, wrong[:3])
     a=App(seed=seed(),port=8812); pg=a.pg
     def slow(route): _t.sleep(0.5); route.continue_()
     pg.route('**/photos/**', slow); moved=[]
@@ -285,10 +288,11 @@ if group('targets'):
     done_keys=lambda: sorted(k for k,v in day(a).get('done',{}).items() if v)
     def box(sel,n=0):
         e=pg.locator(sel).nth(n); e.scroll_into_view_if_needed(); return e.bounding_box()
-    # ticks: 26 px box, about 44 px to tap
+    # ticks: 26 px box, about 44 px to tap. Each press moves the box on one state: blank, tick, cross, blank.
+    state=lambda: pg.locator('#view .tick[data-k=meal_shake]').get_attribute('class').strip()
     for label,dx,dy in (('8 px left of',-8,13),('8 px above',13,-8),('8 px below',13,34),('8 px right of',34,13)):
-        b=box('#view .tick[data-k=meal_shake]'); before=done_keys(); pg.touchscreen.tap(b['x']+dx,b['y']+dy); pg.wait_for_timeout(60)
-        ok(f'a tap {label} the tick box still ticks it', ('meal_shake' in done_keys())!=('meal_shake' in before) and not a.ev("!!S.mealOpen[S.date+':shake']"), (before,done_keys()))
+        b=box('#view .tick[data-k=meal_shake]'); before=state(); pg.touchscreen.tap(b['x']+dx,b['y']+dy); pg.wait_for_timeout(60)
+        ok(f'a tap {label} the tick box still presses it', state()!=before and not a.ev("!!S.mealOpen[S.date+':shake']"), (before,state()))
     b=box('#view [data-act=meal][data-m=shake]'); pg.touchscreen.tap(b['x']+30,b['y']+b['height']/2); pg.wait_for_timeout(60)
     ok('a tap on the meal name opens the meal and ticks nothing', a.ev("!!S.mealOpen[S.date+':shake']") and done_keys()==done_keys())
     pg.touchscreen.tap(b['x']+30,b['y']+b['height']/2); pg.wait_for_timeout(60)

@@ -31,11 +31,11 @@ FORCE="""nav=>{
    '<button data-act="pickSession" data-id="boxing"></button>','<button data-act="loc" data-val="home"></button>','<button data-act="sheet" data-s="change"></button>'
   ].filter(h=>nav!==false || !/finish|pickSession|data-act="sheet"/.test(h)).forEach(h=>{const e=mk(h); e.click(); e.parentElement.remove();});
   const seg=mk('<div class="seg" data-save="end.soreness"><button data-act="seg" data-val="3"></button></div>'); seg.firstElementChild.click(); seg.parentElement.remove();
-  for (const [attrs,val] of [['data-in="note"','typed on a locked day'],['data-in="set" data-slot="1A" data-i="0" data-rest="60"','9'],['data-in="load" data-slot="1A" data-ex="benchPress"','99']]) {
+  for (const [attrs,val] of [['data-in="note"','typed on a locked day'],['data-in="set" data-slot="1A" data-i="0" data-rest="60"','9'],['data-in="load" data-slot="1A" data-ex="benchPress" data-i="1"','99'],['data-in="had" data-m="lunch"','typed on a locked day']]) {
     const e=mk(`<input ${attrs}>`); e.value=val; e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true})); e.parentElement.remove(); }
   upd(S.date, d=>{ d.forced=true; });
 }"""
-STORE="k=>JSON.stringify([localStorage.getItem('day:'+k), localStorage.getItem('settings')])"
+STORE="k=>{const s=JSON.parse(localStorage.getItem('settings')||'{}'); delete s.pruned; return JSON.stringify([localStorage.getItem('day:'+k), JSON.stringify(s)])}"   # 'pruned' is the picture clean-up's own once-per-build mark, nothing to do with a day"
 
 # ---------- 1. future days are view-only ----------
 if group('lock'):

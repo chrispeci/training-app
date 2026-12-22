@@ -7,7 +7,7 @@ const DOW = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const DAYNAME = { sun: 'Sunday', mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday' };
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const REST_SECONDS = 60;
-const VERSION = 28; // shown at the bottom of Body, so you can tell which version the phone is running
+const VERSION = 29; // shown at the bottom of Body, so you can tell which version the phone is running
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -123,8 +123,33 @@ const mealItems = m => m.items || m[protein()] || [];
 const mealNote = m => typeof m.note === 'string' ? m.note : (m.note && m.note[protein()]) || '';
 const painClass = v => v == null ? '' : v >= 6 ? 'red' : v >= 3 ? 'amber' : '';
 
+/* Checklist boxes have three states. Tap: blank → tick (done) → cross (missed) → blank.
+   Done is kept in d.done and missed in d.missed, so everything that reads d.done still means "done". */
+const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.5 4.5 8.5-9.5"/></svg>';
+const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+const tickState = (d, key) => (d.done && d.done[key]) ? 'on' : (d.missed && d.missed[key]) ? 'no' : '';
+const rowState = st => st === 'on' ? 'done' : st === 'no' ? 'missed' : '';
+const tickBox = (d, key, label, off) => {
+  const st = tickState(d, key);
+  return `<button class="tick ${st}" data-act="tick" data-k="${esc(key)}" aria-label="${esc(label)}${st === 'on' ? ': done' : st === 'no' ? ': missed' : ''}"${off || ''}>${st === 'on' ? TICK : st === 'no' ? CROSS : ''}</button>`;
+};
+/* A crossed meal means "I didn't eat the planned one". It opens one short line for what was eaten instead. */
+const hadLine = (d, m) => !(d.missed && d.missed['meal_' + m]) ? '' :
+  `<input class="field had" data-in="had" data-m="${esc(m)}" value="${esc((d.had || {})[m] || '')}" placeholder="What did you have?" aria-label="What you had instead" maxlength="200" autocomplete="off" enterkeyhint="done">`;
+
+/* Weights. Every set has its own kg box. What you type is kept per set (d.setLoads[slot][i]). A set with nothing typed
+   follows the set before it, and the first set starts from the day's base weight (d.loads[slot], stamped the moment
+   anything on the card is logged) or, before that, from where you finished last time (settings.loads) or the program. */
+const typedLoads = (x, slot) => (x.setLoads && x.setLoads[slot]) || [];
+const filled = v => v != null && v !== '';
+function effLoads(x, slot, n, base) {
+  const typed = typedLoads(x, slot), out = []; let cur = base ?? '';
+  for (let i = 0; i < n; i++) { if (filled(typed[i])) cur = typed[i]; out.push(cur); }
+  return out;
+}
+
 /* ---------- UI state ---------- */
-const S = { view: 'today', date: today(), stack: [], sheet: null, rest: null, restDate: null, mealOpen: {}, lastTop: null, pageY: null };
+const S = { view: 'today', date: today(), stack: [], sheet: null, photo: null, rest: null, restDate: null, mealOpen: {}, lastTop: null, pageY: null };
 
 /* Remember which dropdowns are open, so re-drawing the screen never closes them. */
 const OPEN = new Set();
@@ -257,7 +282,6 @@ function viewDay(k, d) {
   const c = (!lock && d.check) || {}, plan = planFor(k), flags = kneeFlags(c), stop = flags.length > 0;
   const off = lock ? ' disabled' : '';
   const sid = sessionIdFor(k), s = P.sessions[sid], loc = locFor(sid, k);
-  const done = d.done || {};
   const parts = [];
   if (c.weightKg) parts.push(`${c.weightKg} kg`);
   parts.push(`<span class="${painClass(c.backPain)}">Back ${c.backPain ?? 0}</span>`);
@@ -272,9 +296,9 @@ function viewDay(k, d) {
   const timeline = plan.timeline.map(t => !swapped || !sessT || !moveT ? t : t.kind === 'move' ? { ...sessT, time: t.time } : t.kind === 'session' ? { ...moveT, time: t.time } : t);
   const rows = timeline.map(t => {
     // a row that opens something shows a small arrow after its name (it used to say "tap for...")
-    const tick = (key, label, sub, act, extra, open) => `<div class="tl ${done[key] ? 'done' : ''}"><div class="t">${esc(t.time)}</div>
+    const tick = (key, label, sub, act, extra, open) => `<div class="tl ${rowState(tickState(d, key))}"><div class="t">${esc(t.time)}</div>
       <div class="grow${act ? ' tap' : ''}" ${act || ''}><div class="name">${label}${act ? `<span class="go${open ? ' open' : ''}">›</span>` : ''}</div>${sub ? `<div class="sub">${sub}</div>` : ''}${extra || ''}</div>
-      <button class="tick ${done[key] ? 'on' : ''}" data-act="tick" data-k="${key}" aria-label="Done"${off}></button></div>`;
+      ${tickBox(d, key, 'Done', off)}</div>`;
     switch (t.kind) {
       case 'water': return tick('water', 'Water on waking', `${P.food.water.onWakingMl} ml`);
       case 'back': return tick('back', 'Back routine', `${esc(P.blocks.backRoutine.minutes)} min`, 'data-act="sheet" data-s="block" data-b="backRoutine"');
@@ -296,15 +320,15 @@ function viewDay(k, d) {
         const open = !!S.mealOpen[k + ':' + t.meal];
         const items = mealItems(m), mn = mealNote(m);
         const list = open ? `<div class="meal"><div class="items">${items.map(([n, a]) => `<div class="it"><span>${esc(n)}</span><span>${esc(a)}</span></div>`).join('')}</div>${mn ? `<div class="note">${esc(mn)}</div>` : ''}</div>` : '';
-        return tick(mk, esc(m.name), '', `data-act="meal" data-m="${t.meal}"`, list, open);
+        return tick(mk, esc(m.name), '', `data-act="meal" data-m="${t.meal}"`, (lock ? '' : hadLine(d, t.meal)) + list, open);
       }
       case 'move': {
         const mv = moveKind(d), M = P.move || {};
-        return `<div class="tl ${done.walk ? 'done' : ''}"><div class="t">${esc(t.time)}</div><div class="grow">
+        return `<div class="tl ${rowState(tickState(d, 'walk'))}"><div class="t">${esc(t.time)}</div><div class="grow">
           <div class="name">${swapped ? 'Afternoon' : 'Morning'} ${mv === 'ride' ? 'ride' : 'walk'}</div><div class="sub">${M.minutes || 30} min · ${esc(M.note || '')}</div>
           ${lock ? '' : `<div class="moverow"><div class="seg">${(M.options || ['walk', 'ride']).map(o => `<button data-act="move" data-val="${o}" class="${mv === o ? 'on' : ''}">${o === 'ride' ? 'Ride' : 'Walk'}</button>`).join('')}</div>
           <button class="link" data-act="swapMove">${swapped ? '↺ Back to normal' : '⇅ Swap with session'}</button></div>`}</div>
-          <button class="tick ${done.walk ? 'on' : ''}" data-act="tick" data-k="walk" aria-label="Done"${off}></button></div>`;
+          ${tickBox(d, 'walk', 'Done', off)}</div>`;
       }
       case 'ex':
         return tick('ex_' + t.ex, esc(t.title || exName(t.ex)), t.sub ? esc(t.sub) : '',
@@ -396,22 +420,25 @@ function liftCard(k, d, item, locked) {
   const it = swapped ? altOf(item) : item;
   const sets = (d.sets && d.sets[slot]) || [];
   const loads = settings().loads || {};
-  const load = (d.loads && d.loads[slot]) ?? loads[it.ex] ?? loadValue(it.load);
   const unit = it.log === 'seconds' ? 's' : '';
   const ph = (String(it.target).match(/×\s*(?:about\s*)?(\d+)/) || [])[1] || '';
   const off = locked ? ' disabled' : '';
   const n = it.sets || 3;
   const pain = d.pain && d.pain[slot];
-  const boxes = Array.from({ length: n }, (_, i) => `<input class="field" type="number" inputmode="numeric" data-in="set" data-slot="${esc(slot)}" data-i="${i}" data-rest="${it.rest || ''}" value="${esc(sets[i] ?? '')}" placeholder="${esc(ph + unit || '–')}" aria-label="Set ${i + 1}"${off}>`).join('');
-  const usesLoad = !!('load' in it || loads[it.ex] || (d.loads && d.loads[slot] != null));
+  const usesLoad = !!('load' in it || loads[it.ex] || (d.loads && d.loads[slot] != null) || typedLoads(d, slot).some(filled));
+  // the weight the first set starts from: this day's own if anything was logged, else where you finished last time, else the program's
+  const base = usesLoad ? ((d.loads && d.loads[slot]) ?? loads[it.ex] ?? loadValue(it.load)) : '';
+  const kg = effLoads(d, slot, n, base);
+  const rep = i => `<input class="field" type="number" inputmode="numeric" data-in="set" data-slot="${esc(slot)}" data-i="${i}" data-rest="${it.rest || ''}" value="${esc(sets[i] ?? '')}" placeholder="${esc(ph + unit || '–')}" aria-label="Set ${i + 1}"${off}>`;
+  const cols = Array.from({ length: n }, (_, i) => !usesLoad ? rep(i) :
+    `<div class="sc"><input class="field kg" inputmode="decimal" data-in="load" data-slot="${esc(slot)}" data-ex="${esc(it.ex)}" data-i="${i}" value="${esc(kg[i])}" aria-label="Set ${i + 1} weight in kg" autocomplete="off"${off}>${rep(i)}</div>`).join('');
   // what this card is goes on the card itself, so it can be stamped onto the numbers as they're typed (see stamp)
-  return `<div class="lift" data-slot="${esc(slot)}" data-sl="${esc(item.slot || '')}" data-nm="${esc(exName(it.ex))}" data-tg="${esc(it.target)}" data-un="${unit}"><div class="head">${item.slot ? `<span class="slot">${esc(item.slot)}</span>` : ''}
+  return `<div class="lift" data-slot="${esc(slot)}" data-sl="${esc(item.slot || '')}" data-nm="${esc(exName(it.ex))}" data-tg="${esc(it.target)}" data-un="${unit}" data-ex="${esc(it.ex)}" data-n="${n}"${usesLoad ? ` data-base="${esc(base)}"` : ''}><div class="head">${item.slot ? `<span class="slot">${esc(item.slot)}</span>` : ''}
       <div style="flex:1;min-width:0"><div class="name">${esc(exName(it.ex))}</div><div class="sub">${esc(it.target)}${it.rest ? ` · rest ${it.rest} s` : ''}</div>${it.note ? `<div class="note">${esc(it.note)}</div>` : ''}${limitLine(it.ex)}${ladderLine(it.ex)}</div>
       <button class="info" data-act="howto" data-ex="${esc(it.ex)}" aria-label="How to">i</button></div>
-    ${usesLoad ? `<div class="load">Load <input class="field" inputmode="decimal" data-in="load" data-slot="${esc(slot)}" data-ex="${esc(it.ex)}" value="${esc(load)}" aria-label="Load in kg"${off}> kg
-      ${it.warmUpSets ? `<span>· Warm up ${esc(it.warmUpSets)}</span>` : ''}</div>` : ''}
+    ${it.warmUpSets ? `<div class="note">Warm up ${esc(it.warmUpSets)}</div>` : ''}
     ${it.loadNote && !loads[it.ex] ? `<div class="note">${esc(it.loadNote)}</div>` : ''}
-    <div class="sets">${boxes}<button class="pain ${pain || ''}" data-act="pain" data-slot="${esc(slot)}"${off}>${pain === 'amber' ? 'Pain 3–5' : pain === 'red' ? 'Pain 6+' : '+ Pain'}</button></div>
+    <div class="sets${usesLoad ? ' wl' : ''}">${usesLoad ? `<div class="rl"><span>kg</span><span>${unit ? 'sec' : 'reps'}</span></div>` : ''}${cols}<button class="pain ${pain || ''}" data-act="pain" data-slot="${esc(slot)}"${off}>${pain === 'amber' ? 'Pain 3–5' : pain === 'red' ? 'Pain 6+' : '+ Pain'}</button></div>
     ${pain ? `<div class="note ${pain === 'red' ? 'red' : 'amber'}">${esc(P.sessionEnd.painButton[pain])}</div>` : ''}
     ${item.orInstead ? `<button class="swap" data-act="swap" data-slot="${esc(slot)}"${off}>${swapped ? '↺ Back to ' + esc(exName(item.ex)) : 'Or instead: ' + esc(exName(item.orInstead.ex)) + ' ' + esc(item.orInstead.target)}</button>` : ''}
   </div>`;
@@ -423,15 +450,15 @@ function viewHowTo(id) {
   let html = `<div class="ov-top"><button class="back" data-act="back" aria-label="Back">‹</button><h1>${esc(exName(id))}</h1></div>`;
   if (h.img && h.img.length) {
     const still = h.kind === 'still';
-    html += `<div class="photos n${h.img.length} ${still ? 'still c' + (h.cols || 1) : ''}">${h.img.map(([f, cap, w, ht]) => `<figure${still ? ' data-act="bigPhoto"' : ''}><img src="photos/${encodeURIComponent(f)}" alt="${esc(cap)}" loading="lazy"${w && ht ? ` width="${+w}" height="${+ht}" style="aspect-ratio:${+w}/${+ht}"` : ''}><figcaption>${esc(cap)}</figcaption></figure>`).join('')}</div>`;   // a still's size is known up front, so the text below doesn't jump when it loads
+    // Every picture opens full screen when tapped (see the photo viewer). Library photos stay as squares here.
+    html += `<div class="photos n${h.img.length} ${still ? 'still c' + (h.cols || 1) : ''}">${h.img.map(([f, cap, w, ht], i) => `<figure data-act="photo" data-i="${i}"><img src="photos/${encodeURIComponent(f)}" alt="${esc(cap)}" loading="lazy"${still && w && ht ? ` width="${+w}" height="${+ht}" style="aspect-ratio:${+w}/${+ht}"` : ''}><figcaption>${esc(cap)}</figcaption></figure>`).join('')}</div>`;   // a still's size is known up front, so the text below doesn't jump when it loads
     if (h.imgNote) html += `<p class="note" style="margin:0 0 10px">${esc(h.imgNote)}</p>`;
-    if (h.credit) html += `<p class="credit"><a href="${esc(h.credit[1])}" target="_blank" rel="noopener">${esc(h.credit[0])}</a></p>`;
   }
   const b = h.b || [], lbl = ['Set-up', 'Move', 'Watch out'];
   if (b.length) html += `<div class="card b3">${b.map((x, n) => `<div><b>${lbl[n] || ''}</b>${esc(x)}</div>`).join('')}</div>`;
   if (h.seq) html += `<div class="card"><ol class="plain" style="margin:0">${h.seq.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`;
   if (lim) html += `<div class="card"><div class="limit" style="margin:0">${esc(lim)}</div></div>`;
-  if (h.demo) html += `<a class="link" href="${esc(h.demo.url)}" target="_blank" rel="noopener">${esc(h.demo.label)} ↗</a>`;
+  if (h.demo) html += `<a class="link" href="${esc(h.demo.url)}" target="_blank" rel="noopener">${esc(h.demo.label || 'Demo')} ↗</a>`;
   return html;
 }
 
@@ -475,7 +502,6 @@ function viewLibrary() {
 function viewFood() {
   const k = S.date, d = day(k), plan = planFor(k), fast = plan.fastDay, pr = protein();
   const meals = fast ? P.food.meals.fast : P.food.meals.normal;
-  const done = d.done || {};
   const water = d.water || 0, target = waterTarget(k);
   const lock = ahead(k), off = lock ? ' disabled' : '';
   let html = `<div class="top"><div style="flex:1"><h1>Food</h1><div class="sub">${esc(short(k))}</div></div>
@@ -492,12 +518,12 @@ function viewFood() {
   MEALS.filter(m => meals[m]).forEach(m => {
     const meal = meals[m], items = mealItems(meal), mn = mealNote(meal);
     const key = 'meal_' + m;
-    html += `<div class="card meal"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1"><h2>${esc(meal.name)}</h2><div class="sub">${esc(meal.time)}</div></div>
-      <button class="tick ${done[key] ? 'on' : ''}" data-act="tick" data-k="${key}" aria-label="Eaten"${off}></button></div>
+    html += `<div class="card meal ${rowState(tickState(d, key))}"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1"><h2>${esc(meal.name)}</h2><div class="sub">${esc(meal.time)}</div></div>
+      ${tickBox(d, key, 'Eaten', off)}</div>${lock ? '' : hadLine(d, m)}
       <div class="items">${items.map(([n, a]) => `<div class="it"><span>${esc(n)}</span><span>${esc(a)}</span></div>`).join('')}</div>${mn ? `<div class="note">${esc(mn)}</div>` : ''}</div>`;
   });
   html += `<div class="card"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b>Creatine</b> <span class="muted">${esc(P.food.creatine)}</span></div>
-    <button class="tick ${done.creatine ? 'on' : ''}" data-act="tick" data-k="creatine" aria-label="Taken"${off}></button></div></div>`;
+    ${tickBox(d, 'creatine', 'Taken', off)}</div></div>`;
   const total = fast ? meals.dayTotal : meals.dayTotal[pr];
   html += `<p class="note" style="margin:0 2px 4px">Day: ${esc(total)}</p>`;
   if (!lock) html += saveBtn('food');
@@ -662,10 +688,16 @@ function threeHardWarning(k) {
 function loggedLines(x, sid, k, useProgram) {
   const out = [], seen = new Set(), names = x.names || {};
   const line = (slot, label, nm, tg, secs) => {
-    const sets = ((x.sets || {})[slot] || []).filter(v => v !== '' && v != null);
-    const load = (x.loads || {})[slot], pain = (x.pain || {})[slot];
-    if (!sets.length && !pain && load == null) return;
-    out.push(`  ${label ? label + ' ' : ''}${nm}${load ? ' @ ' + load + ' kg' : ''}: ${sets.length ? sets.join(', ') + (secs ? ' s' : '') : 'no sets'}${tg ? ` (target ${tg})` : ''}${pain ? ' · pain ' + (pain === 'red' ? '6+' : '3–5') : ''}`);
+    const raw = (x.sets || {})[slot] || [], typed = typedLoads(x, slot), base = (x.loads || {})[slot], pain = (x.pain || {})[slot];
+    const kg = effLoads(x, slot, Math.max(raw.length, typed.length, 1), base);
+    const done = raw.map((v, i) => [v, kg[i]]).filter(([v]) => filled(v));
+    if (!done.length && !pain && base == null && !typed.some(filled)) return;
+    const u = secs ? ' s' : '', weights = [...new Set(done.map(([, w]) => w || ''))];
+    // one weight for every set: "@ 80 kg: 8, 8, 8". Different weights: "60 kg × 10, 70 kg × 8, 80 kg × 6".
+    const body = !done.length ? `${filled(kg[kg.length - 1]) ? ' @ ' + kg[kg.length - 1] + ' kg' : ''}: no sets`
+      : weights.length === 1 ? `${weights[0] ? ' @ ' + weights[0] + ' kg' : ''}: ${done.map(([v]) => v).join(', ')}${u}`
+      : ': ' + done.map(([v, w]) => `${w ? w + ' kg × ' : ''}${v}${u}`).join(', ');
+    out.push(`  ${label ? label + ' ' : ''}${nm}${body}${tg ? ` (target ${tg})` : ''}${pain ? ' · pain ' + (pain === 'red' ? '6+' : '3–5') : ''}`);
   };
   if (useProgram) {
     const alts = [];
@@ -680,7 +712,7 @@ function loggedLines(x, sid, k, useProgram) {
     }));
     if (alts.length) out.push('  Alternates: ' + alts.join(', '));
   }
-  [...new Set([...Object.keys(x.sets || {}), ...Object.keys(x.loads || {}), ...Object.keys(x.pain || {})])].filter(slot => !seen.has(slot)).sort().forEach(slot => {
+  [...new Set([...Object.keys(x.sets || {}), ...Object.keys(x.loads || {}), ...Object.keys(x.setLoads || {}), ...Object.keys(x.pain || {})])].filter(slot => !seen.has(slot)).sort().forEach(slot => {
     const nm = names[slot];
     if (nm) line(slot, nm.s || '', nm.n, nm.t, nm.u === 's'); else line(slot, '', slot + ' (older program)', '', false);
   });
@@ -692,8 +724,9 @@ function loggedLines(x, sid, k, useProgram) {
 }
 
 /* Called whenever something is logged in a session. Stamps the day with the session it was, and the card with what
-   the slot was (name, target), and puts the weight shown on the card into the log with the set even if the Load box
-   was never touched. Before build 25 the weight only reached the export if you had typed in the box that day. */
+   the slot was (name, target), and puts the weight the card started from into the log even if no kg box was touched
+   (d.loads[slot], the base that sets without a typed weight follow). Before build 25 the weight only reached the
+   export if you had typed in the box that day. */
 function stamp(d, el) {
   const sid = sessionIdFor(S.date);
   d.loggedAs = { id: sid, n: P.sessions[sid].name };
@@ -702,10 +735,40 @@ function stamp(d, el) {
   const slot = card.dataset.slot;
   d.names = d.names || {};
   d.names[slot] = { s: card.dataset.sl || '', n: card.dataset.nm, t: card.dataset.tg, u: card.dataset.un || '' };
-  const box = card.querySelector('[data-in=load]');
-  if (box && box.value.trim() !== '' && (d.loads || {})[slot] == null) { d.loads = d.loads || {}; d.loads[slot] = cleanLoad(box.value); }
+  const base = card.dataset.base;
+  if (base != null && base.trim() !== '' && (d.loads || {})[slot] == null) { d.loads = d.loads || {}; d.loads[slot] = cleanLoad(base); }
+}
+/* Where the next session of this exercise starts: the weight on the last set done (or, if no set is logged yet,
+   on the last box). A later day's session is never overwritten by filling in an earlier day. */
+function rememberLoad(ex, slot, n) {
+  if (!ex) return;
+  const d = day(S.date), reps = (d.sets && d.sets[slot]) || [], kg = effLoads(d, slot, n, (d.loads || {})[slot]);
+  let last = -1; for (let j = 0; j < n; j++) if (filled(reps[j])) last = j;
+  const v = kg[last >= 0 ? last : n - 1];
+  if (!filled(v)) return;
+  const s = settings(); s.loads = s.loads || {}; s.loadDates = s.loadDates || {};
+  if (s.loadDates[ex] && s.loadDates[ex] > S.date) return;
+  s.loads[ex] = v; s.loadDates[ex] = S.date; LS.set('settings', s);
 }
 const cleanLoad = v => String(v).trim().replace(',', '.');   // 22,5 and 22.5 are the same weight
+const tidyKg = v => (cleanLoad(v).match(/^\+?\d+(?:\.\d+)?/) || [''])[0];   // what is saved from a kg box: "12." → 12, "80kg" → 80, letters → nothing
+/* One set's weight was typed. Sets after it with nothing typed follow it. Sets already done keep the weight they were done at. */
+function saveLoad(t) {
+  const v = tidyKg(t.value), slot = t.dataset.slot, i = +t.dataset.i || 0, card = t.closest('.lift'), n = +(card && card.dataset.n) || 3;
+  let kg = [];
+  upd(S.date, d => {
+    stamp(d, t);
+    const base = (d.loads || {})[slot], before = effLoads(d, slot, n, base), reps = (d.sets && d.sets[slot]) || [];
+    const a = Array.from({ length: n }, (_, j) => { const cur = typedLoads(d, slot)[j]; return filled(cur) ? cur : null; });
+    for (let j = 0; j < n; j++) if (j !== i && filled(reps[j]) && a[j] == null && filled(before[j])) a[j] = before[j];
+    a[i] = v === '' ? null : v;
+    d.setLoads = d.setLoads || {}; d.setLoads[slot] = a;
+    kg = effLoads(d, slot, n, base);
+  });
+  if (card) card.querySelectorAll('[data-in=load]').forEach(b => { if (b !== t) b.value = kg[+b.dataset.i] ?? ''; });
+  rememberLoad(t.dataset.ex, slot, n);
+  markDirty('session');
+}
 
 function exportText() {
   const end = today(), start = addDays(end, -6);
@@ -739,7 +802,20 @@ function exportText() {
     plan.timeline.filter(t => t.kind === 'ex' && dn['ex_' + t.ex]).forEach(t => bits.push((t.title || exName(t.ex)).toLowerCase()));
     if (dn.back) bits.push('back routine');
     if (dn.walk) bits.push(moveKind(d) + (d.swapMove ? ' (afternoon)' : ''));
+    // crossed boxes: things he marked as not done
+    const ms = d.missed || {}, crossed = [];
+    if (ms.water) crossed.push('water on waking');
+    if (ms.creatine) crossed.push('creatine');
+    plan.timeline.filter(t => t.kind === 'ex' && ms['ex_' + t.ex]).forEach(t => crossed.push((t.title || exName(t.ex)).toLowerCase()));
+    if (ms.back) crossed.push('back routine');
+    if (ms.walk) crossed.push(moveKind(d));
+    if (crossed.length) bits.push('crossed off: ' + crossed.join(', '));
     lines.push('  ' + bits.join(' · '));
+    // a crossed meal: he didn't eat the planned one. What he wrote that he had instead goes with it.
+    MEALS.filter(m => ms['meal_' + m]).forEach(m => {
+      const had = String((d.had || {})[m] || '').replace(/\s+/g, ' ').trim();
+      lines.push(`  ${m[0].toUpperCase() + m.slice(1)}: not the planned meal, ${had ? 'had ' + had : 'nothing written'}`);
+    });
     if (d.foodExtra) lines.push('  Other food: ' + d.foodExtra.replace(/\s+/g, ' '));
     if (d.notes) lines.push('  Notes: ' + d.notes.replace(/\s+/g, ' '));
     lines.push('');
@@ -786,6 +862,131 @@ function paintRest() {
 }
 setInterval(() => { if (S.rest) holdStill(paintRest); }, 1000);
 
+/* ---------- photo viewer ---------- */
+/* Tap a how-to picture and it opens full screen, uncropped. Pinch or double-tap to get closer, drag to move around,
+   swipe sideways for the next picture, swipe down, × or Back to close. This is the only place in the app that zooms,
+   and it is the picture that scales, not the page (the page itself never zooms: see the no-zoom rules in app.css). */
+const PV = { list: [], i: 0, s: 1, x: 0, y: 0, g: null };
+const PV_MAX = 4;
+function pvApply(anim) {
+  const img = $('#pvImg'); if (!img) return;
+  img.style.transition = anim ? 'transform .18s ease-out' : 'none';
+  img.style.transform = `translate3d(${PV.x.toFixed(1)}px,${PV.y.toFixed(1)}px,0) scale(${PV.s.toFixed(3)})`;
+  $('#viewer').classList.toggle('zoomed', PV.s > 1.01);
+}
+function pvClamp() {   // the picture can't be dragged off the screen
+  const img = $('#pvImg'); if (!img) return;
+  const st = img.parentElement, mx = Math.max(0, (img.offsetWidth * PV.s - st.clientWidth) / 2), my = Math.max(0, (img.offsetHeight * PV.s - st.clientHeight) / 2);
+  PV.x = Math.min(mx, Math.max(-mx, PV.x)); PV.y = Math.min(my, Math.max(-my, PV.y));
+}
+function pvZoomAt(px, py, s1, anim) {   // change the scale and keep the spot under the finger where it is
+  const img = $('#pvImg'); if (!img) return;
+  const r = img.parentElement.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  s1 = Math.min(PV_MAX, Math.max(1, s1));
+  const k = s1 / PV.s;
+  PV.x = px - cx - k * (px - cx - PV.x); PV.y = py - cy - k * (py - cy - PV.y); PV.s = s1;
+  if (s1 <= 1.001) { PV.s = 1; PV.x = 0; PV.y = 0; }
+  pvClamp(); pvApply(anim);
+}
+function pvShow(i) {
+  PV.i = i; PV.s = 1; PV.x = 0; PV.y = 0; PV.g = null;
+  const [f, cap] = PV.list[i], img = $('#pvImg'), v = $('#viewer');
+  img.src = 'photos/' + encodeURIComponent(f); img.alt = cap || '';
+  $('#pvCap').textContent = cap || '';
+  $('#pvN').textContent = PV.list.length > 1 ? `${i + 1} / ${PV.list.length}` : '';
+  v.querySelector('.pv-prev').hidden = i === 0;
+  v.querySelector('.pv-next').hidden = i >= PV.list.length - 1;
+  pvApply(false);
+}
+function openPhoto(ex, i) {
+  const h = H.exercises[ex] || {};
+  if (S.photo || !h.img || !h.img.length) return;
+  PV.list = h.img; S.photo = { ex };
+  const v = $('#viewer');
+  v.innerHTML = `<div class="pv-stage"><img id="pvImg" alt="" draggable="false"></div>
+    <button class="pv-x" data-act="back" aria-label="Close">×</button>
+    <button class="pv-nav pv-prev" data-act="photoStep" data-n="-1" aria-label="Previous picture">‹</button>
+    <button class="pv-nav pv-next" data-act="photoStep" data-n="1" aria-label="Next picture">›</button>
+    <div class="pv-cap"><span id="pvCap"></span><span id="pvN"></span></div>`;
+  v.classList.add('on'); document.body.classList.add('pv-open');
+  history.pushState({ p: 1 }, '');
+  pvShow(Math.min(h.img.length - 1, Math.max(0, i || 0)));
+}
+function closePhoto() {
+  S.photo = null; PV.g = null;
+  const v = $('#viewer'); v.classList.remove('on', 'zoomed'); v.innerHTML = '';
+  document.body.classList.remove('pv-open');
+}
+(function pvGestures() {
+  const v = $('#viewer'); if (!v) return;
+  let lastTap = 0, lastX = 0, lastY = 0, md = null;
+  const dist = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  const one = t => ({ type: PV.s > 1.01 ? 'pan' : 'swipe', sx: t.clientX, sy: t.clientY, x0: PV.x, y0: PV.y, dx: 0, dy: 0, moved: false });
+  v.addEventListener('touchstart', e => {
+    if (!S.photo || e.target.closest('.pv-x')) return;   // the close button is just a button
+    // A swipe may start on an arrow button (they sit at the edges, where a thumb starts a swipe): follow it as a swipe,
+    // but leave the touch alone so a plain tap still presses the button.
+    const btn = !!e.target.closest('button'), t = e.touches;
+    if (t.length >= 2) PV.g = { type: 'pinch', d0: Math.max(1, dist(t[0], t[1])), s0: PV.s, mx: (t[0].clientX + t[1].clientX) / 2, my: (t[0].clientY + t[1].clientY) / 2, x0: PV.x, y0: PV.y };
+    else { PV.g = one(t[0]); PV.g.btn = btn; }
+    if (!btn) e.preventDefault();
+  }, { passive: false });
+  v.addEventListener('touchmove', e => {
+    const g = PV.g; if (!S.photo || !g) return;
+    e.preventDefault();
+    const t = e.touches;
+    if (g.type === 'pinch') {
+      if (t.length < 2) return;
+      const r = $('#pvImg').parentElement.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const mx = (t[0].clientX + t[1].clientX) / 2, my = (t[0].clientY + t[1].clientY) / 2;
+      const s1 = Math.min(PV_MAX, Math.max(1, g.s0 * dist(t[0], t[1]) / g.d0)), k = s1 / g.s0;
+      PV.s = s1; PV.x = mx - cx - k * (g.mx - cx - g.x0); PV.y = my - cy - k * (g.my - cy - g.y0);
+      pvClamp(); pvApply(false);
+      return;
+    }
+    g.dx = t[0].clientX - g.sx; g.dy = t[0].clientY - g.sy;
+    if (Math.abs(g.dx) + Math.abs(g.dy) > 8) g.moved = true;
+    if (g.type === 'pan') { PV.x = g.x0 + g.dx; PV.y = g.y0 + g.dy; pvClamp(); }
+    else { const side = Math.abs(g.dx) > Math.abs(g.dy); PV.x = side ? g.dx : 0; PV.y = !side && g.dy > 0 ? g.dy : 0; }   // not zoomed: the picture follows the finger
+    pvApply(false);
+  }, { passive: false });
+  const end = e => {
+    const g = PV.g; if (!S.photo || !g) return;
+    if (e.touches.length) { PV.g = one(e.touches[0]); PV.g.moved = true; return; }   // one finger still down after a pinch: carry on as a drag
+    PV.g = null;
+    if (g.type === 'pinch') { if (PV.s < 1.05) { PV.s = 1; PV.x = 0; PV.y = 0; } pvClamp(); pvApply(true); return; }
+    if (g.type === 'pan' && g.moved) return;   // a drag while zoomed in: it stays where it was put
+    if (g.moved) {
+      PV.x = 0; PV.y = 0;
+      const side = Math.abs(g.dx) > Math.abs(g.dy);
+      if (side && Math.abs(g.dx) > 60) { const n = PV.i + (g.dx < 0 ? 1 : -1); if (n >= 0 && n < PV.list.length) { pvShow(n); return; } }
+      else if (!side && g.dy > 110) { pvApply(false); back(); return; }
+      pvApply(true);
+      return;
+    }
+    if (g.btn) return;   // a tap on an arrow button: the button handles it
+    // a tap. Two taps close together: zoom in on that spot, or back out.
+    const now = Date.now(), c = e.changedTouches[0];
+    if (now - lastTap < 330 && Math.hypot(c.clientX - lastX, c.clientY - lastY) < 44) { lastTap = 0; pvZoomAt(c.clientX, c.clientY, PV.s > 1.01 ? 1 : 2.5, true); }
+    else { lastTap = now; lastX = c.clientX; lastY = c.clientY; }
+  };
+  v.addEventListener('touchend', end);
+  v.addEventListener('touchcancel', end);
+  // a mouse or trackpad (a computer): wheel to zoom, drag to move, double-click to zoom, arrow keys and Esc
+  v.addEventListener('wheel', e => { if (!S.photo) return; e.preventDefault(); pvZoomAt(e.clientX, e.clientY, PV.s * (e.deltaY < 0 ? 1.2 : 1 / 1.2), false); }, { passive: false });
+  v.addEventListener('dblclick', e => { if (S.photo && !e.target.closest('button')) pvZoomAt(e.clientX, e.clientY, PV.s > 1.01 ? 1 : 2.5, true); });
+  v.addEventListener('mousedown', e => { if (S.photo && PV.s > 1.01 && !e.target.closest('button')) { md = { sx: e.clientX, sy: e.clientY, x0: PV.x, y0: PV.y }; e.preventDefault(); } });
+  window.addEventListener('mousemove', e => { if (md && S.photo) { PV.x = md.x0 + e.clientX - md.sx; PV.y = md.y0 + e.clientY - md.sy; pvClamp(); pvApply(false); } });
+  window.addEventListener('mouseup', () => { md = null; });
+  window.addEventListener('resize', () => { if (S.photo) { pvClamp(); pvApply(false); } });
+  document.addEventListener('keydown', e => {
+    if (!S.photo) return;
+    if (e.key === 'Escape') back();
+    else if (e.key === 'ArrowRight') ACT.photoStep({ dataset: { n: 1 } });
+    else if (e.key === 'ArrowLeft') ACT.photoStep({ dataset: { n: -1 } });
+  });
+})();
+
 /* ---------- navigation ---------- */
 function pushOverlay(entry) {
   const ov = $('#overlay'), top = S.stack[S.stack.length - 1];
@@ -795,6 +996,7 @@ function pushOverlay(entry) {
 function openSheet(sheet) { S.sheet = sheet; history.pushState({ s: 1 }, ''); render(); }
 window.addEventListener('popstate', () => {
   leaving = false;
+  if (S.photo) { closePhoto(); return; }   // the picture viewer sits on top of everything: Back closes it first
   const top = S.stack[S.stack.length - 1];
   if (top && top.fromSheet) S.stack.pop();
   else if (S.sheet) S.sheet = null;
@@ -805,7 +1007,7 @@ window.addEventListener('popstate', () => {
    Now the second tap is ignored until the first has landed, and Back does nothing when nothing is open. */
 let leaving = false;
 const back = () => {
-  if (leaving || (!S.stack.length && !S.sheet)) return;
+  if (leaving || (!S.stack.length && !S.sheet && !S.photo)) return;
   leaving = true; setTimeout(() => { leaving = false; }, 600);
   history.back();
 };
@@ -845,7 +1047,17 @@ const ACT = {
   },
   editCheck() { upd(S.date, d => { d.editCheck = true; }); render(); },
   cancelEdit() { upd(S.date, d => { delete d.editCheck; }); render(); },
-  tick(t) { upd(S.date, d => { d.done = d.done || {}; d.done[t.dataset.k] = !d.done[t.dataset.k]; }); markDirty(S.view === 'food' ? 'food' : 'today'); render(); },
+  tick(t) {
+    const key = t.dataset.k;
+    upd(S.date, d => {
+      d.done = d.done || {}; const m = d.missed || {};
+      if (d.done[key]) { delete d.done[key]; m[key] = true; }   // tick → cross
+      else if (m[key]) delete m[key];                            // cross → blank
+      else d.done[key] = true;                                   // blank → tick
+      if (Object.keys(m).length) d.missed = m; else delete d.missed;
+    });
+    markDirty(S.view === 'food' ? 'food' : 'today'); render();
+  },
   saveSec(t) {
     const sec = t.dataset.sec;
     if (sec === 'appts') setSetting('apptsSaved', true);
@@ -860,7 +1072,8 @@ const ACT = {
     const all = settings().rungs || {}; all[id] = { r, base: P.exercises[id].rung }; setSetting('rungs', all);
     toast(`Rung ${r} saved`); render();
   },
-  bigPhoto(t) { t.classList.toggle('big'); },
+  photo(t) { const top = S.stack[S.stack.length - 1]; if (top && top.type === 'howto') openPhoto(top.ex, +t.dataset.i); },
+  photoStep(t) { const n = PV.i + +t.dataset.n; if (S.photo && n >= 0 && n < PV.list.length) pvShow(n); },
   howto(t) { pushOverlay({ type: 'howto', ex: t.dataset.ex, fromSheet: !!S.sheet }); },
   meal(t) { const key = S.date + ':' + t.dataset.m; S.mealOpen[key] = !S.mealOpen[key]; render(); },
   video() { S.stack[S.stack.length - 1].video = true; const ov = $('#overlay'); S.stack[S.stack.length - 1].scroll = ov.scrollTop; render(); },
@@ -870,7 +1083,7 @@ const ACT = {
     if (id !== old) upd(k, d => {
       // What you logged belongs to the session you logged it in. Park it under that session and bring back anything
       // logged earlier under the new one. Before build 25 the numbers stayed put and showed up under the new session's exercises.
-      const mine = ['sets', 'loads', 'pain', 'swap', 'end', 'names', 'loggedAs'], park = {};
+      const mine = ['sets', 'loads', 'setLoads', 'pain', 'swap', 'end', 'names', 'loggedAs'], park = {};
       mine.forEach(f => { if (d[f] != null) { park[f] = d[f]; delete d[f]; } });
       if (d.saved && d.saved.session != null) { park.saved = d.saved.session; delete d.saved.session; }
       d.bySession = d.bySession || {};
@@ -972,6 +1185,7 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preven
 const DAY_ACTS = ['tick', 'saveCheck', 'editCheck', 'cancelEdit', 'pickSession', 'loc', 'pain', 'swap', 'finish', 'water', 'move', 'swapMove'];
 const changesDay = t => { const a = t.dataset.act; return DAY_ACTS.includes(a) || (a === 'seg' && !!t.parentElement.dataset.save) || (a === 'saveSec' && t.dataset.sec !== 'appts') || (a === 'sheet' && t.dataset.s === 'change'); };
 document.addEventListener('click', e => {
+  if (e.target.matches('input, textarea, select')) return;   // a tap in a text box (the "what did you have" line sits inside a tappable row)
   const t = e.target.closest('[data-act]');
   if (!t || !ACT[t.dataset.act]) return;
   e.preventDefault();
@@ -986,14 +1200,16 @@ document.addEventListener('input', e => {
   if (kind === 'painSlider') { const pv = $('#pv'); pv.textContent = t.value; pv.className = 'pain-val ' + painClass(+t.value); }
   if (kind === 'note') { upd(S.date, d => { d.notes = t.value; }); markDirty('today'); }
   if (kind === 'appts') { setSetting('appts', t.value); markDirty('appts'); }
-  if (kind === 'load') {
-    const v = cleanLoad(t.value);
-    upd(S.date, d => { d.loads = d.loads || {}; d.loads[t.dataset.slot] = v; stamp(d, t); });
-    const s = settings(); s.loads = s.loads || {}; if (v) s.loads[t.dataset.ex] = v; LS.set('settings', s);
-    markDirty('session');
+  if (kind === 'had') {
+    const m = t.dataset.m;
+    upd(S.date, d => { d.had = d.had || {}; if (t.value) d.had[m] = t.value; else delete d.had[m]; if (!Object.keys(d.had).length) delete d.had; });
+    markDirty(S.view === 'food' ? 'food' : 'today');
   }
+  if (kind === 'load') saveLoad(t);
   if (kind === 'set') {
-    upd(S.date, d => { d.sets = d.sets || {}; const a = d.sets[t.dataset.slot] = d.sets[t.dataset.slot] || []; a[+t.dataset.i] = t.value; stamp(d, t); });
+    const slot = t.dataset.slot, card = t.closest('.lift');
+    upd(S.date, d => { d.sets = d.sets || {}; const a = d.sets[slot] = d.sets[slot] || []; a[+t.dataset.i] = t.value; stamp(d, t); });
+    if (card && card.dataset.base != null) rememberLoad(card.dataset.ex, slot, +card.dataset.n || 3);
     markDirty('session');
   }
 });
@@ -1001,7 +1217,20 @@ document.addEventListener('change', e => {
   const t = e.target;
   // the rest timer is for the session you're doing now, not for filling in yesterday's numbers
   if (t.dataset.in === 'set' && t.value !== '' && S.date === today()) { S.restBuzzed = false; startRest(+t.dataset.rest); }
+  // Leaving a kg box: show the weight as it was saved (22,5 becomes 22.5). A box left empty goes back to following
+  // the set before it, so it shows that weight again.
+  if (t.dataset.in === 'load' && !ahead(S.date)) {
+    const card = t.closest('.lift'), d = day(S.date), slot = t.dataset.slot;
+    if (card) t.value = effLoads(d, slot, +card.dataset.n || 3, (d.loads || {})[slot] ?? card.dataset.base)[+t.dataset.i || 0] ?? '';
+  }
 });
+// Tapping a kg box selects what's in it, so typing replaces the old weight instead of adding digits to it.
+document.addEventListener('focusin', e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.in === 'load') setTimeout(() => { try { t.setSelectionRange(0, t.value.length); } catch (err) { } }, 0);
+});
+// "Done" on the keyboard closes it on the one-line "what did you have" box
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.in === 'had') e.target.blur(); });
 
 /* ---------- coming back to the app ---------- */
 /* Roll over to the new day when the app comes back to the front after midnight, but only if you were on "today".
@@ -1085,6 +1314,35 @@ async function boot() {
   try { if (sessionStorage.getItem('justUpdated')) { sessionStorage.removeItem('justUpdated'); toast(`Up to date · version ${VERSION}`, 2500); } } catch (e) { }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => { });
   // Save every exercise picture on the phone in the background, so they show at the gym without signal.
-  setTimeout(() => { if (navigator.onLine === false) return; Object.values(H.exercises).forEach(e => (e.img || []).forEach(([f]) => fetch('photos/' + encodeURIComponent(f)).catch(() => { }))); }, 5000);
+  setTimeout(savePhotos, 5000);
+}
+/* Asks for every picture the offline helper hasn't saved yet, a few at a time, and reads each one to the end: the
+   helper only finishes saving a picture once it has been read. (Before build 29 the pictures were asked for and never
+   read. Small ones were saved anyway; the full-size ones this build brought in mostly were not.) */
+async function savePhotos() {
+  if (navigator.onLine === false) return;
+  const files = Object.values(H.exercises).flatMap(e => (e.img || []).map(([f]) => 'photos/' + encodeURIComponent(f)));
+  let saved = null;
+  try { if (window.caches) saved = await caches.open('training-photos-1'); } catch (e) { }
+  const todo = [];
+  for (const u of files) { let hit = null; try { hit = saved && await saved.match(new URL(u, location.href).href); } catch (e) { } if (!hit) todo.push(u); }
+  let allOk = true;
+  const worker = async () => { while (todo.length) { const u = todo.shift(); try { const r = await fetch(u); if (!r.ok) throw new Error('http ' + r.status); await r.arrayBuffer(); } catch (e) { allOk = false; } } };
+  await Promise.all([worker(), worker(), worker()]);
+  if (allOk) prunePhotos(files);
+}
+/* The offline helper keeps every picture it has ever saved, by file name. Once all of this build's pictures are saved,
+   drop the saved copies of pictures the app no longer uses (older, smaller versions), once per build. */
+async function prunePhotos(files) {
+  try {
+    if (!window.caches || settings().pruned === VERSION) return;
+    const keep = new Set(files.map(u => new URL(u, location.href).pathname));
+    const c = await caches.open('training-photos-1');
+    for (const req of await c.keys()) {
+      const u = new URL(req.url);
+      if (u.origin === location.origin && u.pathname.includes('/photos/') && !keep.has(u.pathname)) await c.delete(req);
+    }
+    setSetting('pruned', VERSION);
+  } catch (e) { }
 }
 boot();

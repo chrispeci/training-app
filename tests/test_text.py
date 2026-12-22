@@ -14,7 +14,9 @@ def ok(name, cond, info=''): checks.append((name,bool(cond),info))
 BANNED=['shifted a day','fixed week','hops or jogs. The','starts Mon','Block 2 starts','tap for','Tap for','Tap to','Tap a picture','Tap any','No picture','Preview','opens on the day',
         'Plan for the day','Your log is kept','Everything you log','Approved exercises','at your check-in',"isn't checked against",'Two cooks a week','Every tub is the same','Calories only change',
         'inside those sessions','Bryce cleared the knee','before your first long sit','so there','heat makes it easy','The stretches take','Push off the wall and find','being redone','old meals',
-        'in each of the last 2 weeks',"isn't in the plan",'Everything else stays','Paste it into the chat.','No added oil','bit in the rice pouches','tahini','glaze']
+        'in each of the last 2 weeks',"isn't in the plan",'Everything else stays','Paste it into the chat.','No added oil','bit in the rice pouches','tahini','glaze',
+        # build 29: no credit lines anywhere (Chris: "REMOVE ALL CREDIT LINES ... IT IS NEEDLESS WORDS ON A SCREEN"), demo links carry no names
+        'Stills:','CC BY','on YouTube','licence','Joseph Curran','Maximus','Bulletproof','Trevor Shan','@tobias','Kit Laughlin','Lance Goyke','Fitness Volt','Termar Lawton','Load ']
 BROKEN=['undefined','NaN','[object','null','Invalid Date','${','</','&lt;','&amp;amp']
 chk=json.dumps({'check':{'wokeAt':'6:00','weightKg':'90.4','backPain':7,'afterPlyos':True}})
 flag=json.dumps({'check':{'wokeAt':'6:00','weightKg':'91','backPain':3,'kneeSwelling':True}})

@@ -1,9 +1,9 @@
 {
  "meta": {
   "file": "data/howto.json in the app repo (chrispeci/training-app)",
-  "updated": "2026-12-22 (build 23)",
+  "updated": "2026-12-23 (build 29)",
   "purpose": "How-to for every exercise: at most three bullets (set-up, movement, main mistake) and stills. Keyed by the exercise ids in program.json.",
-  "photos": "photo = two photos (start and end) from free-exercise-db (public domain), files photos/<set>__0.jpg and __1.jpg, checked by eye on 22 Dec 2026. still = frames from YouTube videos their makers published under the Creative Commons Attribution licence, files photos/s_<id>__N.jpg, each with a credit line and link shown under the pictures. No drawn diagrams: Chris wants real stills only.",
+  "photos": "photo = two photos (start and end) from free-exercise-db (public domain), full-size copies, files photos/L_<set>__0.jpg and __1.jpg, shown as squares on the how-to and whole in the full-screen viewer. still = frames from YouTube videos their makers published under the Creative Commons Attribution licence, files photos/s_<id>__N.jpg. No credit line is shown in the app (Chris, 22 Dec 2026): each still's maker, title and link are kept here as 'source' and listed in the repo README. No drawn diagrams: real stills only.",
   "rule": "Chris, 22 Dec 2026: stills not videos, three bullets at most, pictures must match the exact version in the session.",
   "imgSizes": "Stills carry their pixel size after the caption ([file, caption, width, height]) so the app can leave the right gap for a picture before it loads."
  },
@@ -26,9 +26,55 @@
     "Seiza up to 1 min"
    ],
    "demo": {
-    "label": "Joseph Curran, 5 Minute Traditional Chinese Morning Flow",
+    "label": "Demo",
     "url": "https://www.instagram.com/lifewithjpc/reel/DToEEgHku0s/"
-   }
+   },
+   "img": [
+    [
+     "s_morningFlow__0.jpg",
+     "1. Loose arm swings",
+     576,
+     720
+    ],
+    [
+     "s_morningFlow__1.jpg",
+     "2. Toe touches",
+     460,
+     575
+    ],
+    [
+     "s_morningFlow__2.jpg",
+     "3. Deep squat",
+     460,
+     575
+    ],
+    [
+     "s_morningFlow__3.jpg",
+     "4. Seiza",
+     400,
+     500
+    ]
+   ],
+   "kind": "still",
+   "cols": 2,
+   "source": [
+    [
+     "Stills: \"Arm Swings as Chi-Gong with Dan\" by Mark Rauterkus on YouTube, CC BY licence",
+     "https://www.youtube.com/watch?v=3WI5Y_AWSYg"
+    ],
+    [
+     "Stills: \"Toe Touch\" by Paleo University on YouTube, CC BY licence",
+     "https://www.youtube.com/watch?v=2QPIzYHM5_8"
+    ],
+    [
+     "Stills: \"How to do a Deep Squat Hold\" by Get Strong with Emily on YouTube, CC BY licence",
+     "https://www.youtube.com/watch?v=HUFXoff6y_M"
+    ],
+    [
+     "Stills: \"“How to Sit in Vajrasana(Thunderbolt) Pose Correctly | Improve Digestion & Calm Your Mind”\" by Byra Conscious on YouTube, CC BY licence",
+     "https://www.youtube.com/watch?v=zM61jNpBL-w"
+    ]
+   ]
   },
   "catCamel": {
    "b": [
@@ -38,11 +84,11 @@
    ],
    "img": [
     [
-     "Cat_Stretch__0.jpg",
+     "L_Cat_Stretch__0.jpg",
      "Start"
     ],
     [
-     "Cat_Stretch__1.jpg",
+     "L_Cat_Stretch__1.jpg",
      "End"
     ]
    ],
@@ -53,6 +99,26 @@
     "On your back, one knee bent, hands under your lower back.",
     "Brace and lift your head and shoulders a few cm. Hold 10 s.",
     "Flattening your back or tucking your chin hard."
+   ],
+   "img": [
+    [
+     "s_mcgillCurlUp__0.jpg",
+     "1. Hands under lower back",
+     768,
+     432
+    ],
+    [
+     "s_mcgillCurlUp__1.jpg",
+     "2. Small lift, hold",
+     768,
+     432
+    ]
+   ],
+   "kind": "still",
+   "cols": 1,
+   "source": [
+    "Stills: \"McGill Big 3: Cómo Hacerlos Bien para Fortalecer el Core y Proteger la Espalda\" by Lorena Pazzi Fitness on YouTube, CC BY licence",
+    "https://www.youtube.com/watch?v=Kz_pVWfk460"
    ]
   },
   "sidePlank": {
@@ -63,11 +129,11 @@
    ],
    "img": [
     [
-     "Side_Bridge__0.jpg",
+     "L_Side_Bridge__0.jpg",
      "Start"
     ],
     [
-     "Side_Bridge__1.jpg",
+     "L_Side_Bridge__1.jpg",
      "End"
     ]
    ],
@@ -78,6 +144,26 @@
     "On hands and knees, back flat.",
     "Reach one arm and the opposite leg long. Hold 8–10 s.",
     "Lifting high or letting your hips twist."
+   ],
+   "img": [
+    [
+     "s_birdDog__0.jpg",
+     "1. Hands and knees",
+     800,
+     440
+    ],
+    [
+     "s_birdDog__1.jpg",
+     "2. Opposite arm and leg",
+     800,
+     440
+    ]
+   ],
+   "kind": "still",
+   "cols": 1,
+   "source": [
+    "Stills: \"McGill Big 3: Cómo Hacerlos Bien para Fortalecer el Core y Proteger la Espalda\" by Lorena Pazzi Fitness on YouTube, CC BY licence",
+    "https://www.youtube.com/watch?v=Kz_pVWfk460"
    ]
   },
   "hipFlexorStretch": {
@@ -88,11 +174,11 @@
    ],
    "img": [
     [
-     "Kneeling_Hip_Flexor__0.jpg",
+     "L_Kneeling_Hip_Flexor__0.jpg",
      "Start"
     ],
     [
-     "Kneeling_Hip_Flexor__1.jpg",
+     "L_Kneeling_Hip_Flexor__1.jpg",
      "End"
     ]
    ],
@@ -106,11 +192,11 @@
    ],
    "img": [
     [
-     "Butt_Lift_Bridge__0.jpg",
+     "L_Butt_Lift_Bridge__0.jpg",
      "Start"
     ],
     [
-     "Butt_Lift_Bridge__1.jpg",
+     "L_Butt_Lift_Bridge__1.jpg",
      "End"
     ]
    ],
@@ -124,11 +210,11 @@
    ],
    "img": [
     [
-     "Band_Pull_Apart__0.jpg",
+     "L_Band_Pull_Apart__0.jpg",
      "Start"
     ],
     [
-     "Band_Pull_Apart__1.jpg",
+     "L_Band_Pull_Apart__1.jpg",
      "End"
     ]
    ],
@@ -139,6 +225,32 @@
     "Wide grip on a band, arms straight in front.",
     "Take it up and over your head to behind your back, then return.",
     "Bending your elbows or forcing a narrow grip."
+   ],
+   "img": [
+    [
+     "s_bandDislocate__0.jpg",
+     "1. Wide grip, in front",
+     600,
+     900
+    ],
+    [
+     "s_bandDislocate__1.jpg",
+     "2. Up and over",
+     600,
+     900
+    ],
+    [
+     "s_bandDislocate__2.jpg",
+     "3. Behind your back",
+     600,
+     900
+    ]
+   ],
+   "kind": "still",
+   "cols": 3,
+   "source": [
+    "Stills: \"Banded shoulder dislocates\" by Trainer Mira on YouTube, CC BY licence",
+    "https://www.youtube.com/watch?v=Z-I-YoxN55w"
    ]
   },
   "scapPushUp": {
@@ -146,6 +258,38 @@
     "Push-up position, arms locked.",
     "Let your chest sink between your shoulders, then push the floor away.",
     "Bending your elbows."
+   ],
+   "img": [
+    [
+     "s_scapPushUp__0.jpg",
+     "1. Chest sunk, arms straight",
+     870,
+     490
+    ],
+    [
+     "s_scapPushUp__1.jpg",
+     "2. Push the floor away",
+     870,
+     490
+    ],
+    [
+     "s_scapPushUp__2.jpg",
+     "3. Sunk, from the front",
+     870,
+     490
+    ],
+    [
+     "s_scapPushUp__3.jpg",
+     "4. Pushed away, front view",
+     870,
+     490
+    ]
+   ],
+   "kind": "still",
+   "cols": 2,
+   "source": [
+    "Stills: \"Scapular Push Ups\" by Onyx Athletic Perfomance on YouTube, CC BY licence",
+    "https://www.youtube.com/watch?v=HXrvjjeYucg"
    ]
   },
   "wristPrep": {
@@ -153,6 +297,38 @@
     "On hands and knees, fingers forward.",
     "Rock gently forward and back, then turn your fingers back and repeat.",
     "Pushing into pain."
+   ],
+   "img": [
+    [
+     "s_wristPrep__0.jpg",
+     "1. Fingers forward",
+     720,
+     405
+    ],
+    [
+     "s_wristPrep__1.jpg",
+     "2. Rock forward",
+     720,
+     405
+    ],
+    [
+     "s_wristPrep__2.jpg",
+     "3. Fingers turned back",
+     720,
+     405
+    ],
+    [
+     "s_wristPrep__3.jpg",
+     "4. Rock back gently",
+     720,
+     405
+    ]
+   ],
+   "kind": "still",
+   "cols": 2,
+   "source": [
+    "Stills: \"Yoga Stretch & Strengthening Routine for Wrists and Forearms\" by Kim Robinson Yoga on YouTube, CC BY licence",
+    "https://www.youtube.com/watch?v=ozovyG4DCl8"
    ]
   },
   "bike": {
@@ -170,11 +346,11 @@
    ],
    "img": [
     [
-     "Worlds_Greatest_Stretch__0.jpg",
+     "L_Worlds_Greatest_Stretch__0.jpg",
      "Start"
     ],
     [
-     "Worlds_Greatest_Stretch__1.jpg",
+     "L_Worlds_Greatest_Stretch__1.jpg",
      "End"
     ]
    ],
@@ -210,7 +386,7 @@
    "kind": "still",
    "cols": 2,
    "imgNote": "She lets the other foot touch down at the top. Keep yours just off the floor if you can.",
-   "credit": [
+   "source": [
     "Stills: \"Single Leg Sit to Stand\" by Onyx Athletic Perfomance on YouTube, CC BY licence",
     "https://www.youtube.com/watch?v=shXvZcZBs0Q"
    ]
@@ -222,9 +398,41 @@
     "Arching your back. To get out: cartwheel to the side, or walk down."
    ],
    "demo": {
-    "label": "Cartwheel bail, @tobias.bolliger",
+    "label": "Cartwheel bail demo",
     "url": "https://www.instagram.com/tobias.bolliger/p/CkD4fiDKqTJ/"
-   }
+   },
+   "img": [
+    [
+     "s_handstandWall__0.jpg",
+     "1. Step a foot up",
+     540,
+     720
+    ],
+    [
+     "s_handstandWall__1.jpg",
+     "2. Feet on the wall",
+     540,
+     720
+    ],
+    [
+     "s_handstandWall__2.jpg",
+     "3. Walk hands in",
+     540,
+     720
+    ],
+    [
+     "s_handstandWall__3.jpg",
+     "4. Chest to wall",
+     540,
+     720
+    ]
+   ],
+   "kind": "still",
+   "cols": 2,
+   "source": [
+    "Stills: \"Aprenda a BANANEIRA (Handstand) em 2 PASSOS\" by MoveRio on YouTube, CC BY licence",
+    "https://www.youtube.com/watch?v=b4lwta1G1Zs"
+   ]
   },
   "weightedPullUp": {
    "b": [
@@ -234,11 +442,11 @@
    ],
    "img": [
     [
-     "Weighted_Pull_Ups__0.jpg",
+     "L_Weighted_Pull_Ups__0.jpg",
      "Start"
     ],
     [
-     "Weighted_Pull_Ups__1.jpg",
+     "L_Weighted_Pull_Ups__1.jpg",
      "End"
     ]
    ],
@@ -252,11 +460,11 @@
    ],
    "img": [
     [
-     "Barbell_Bench_Press_-_Medium_Grip__0.jpg",
+     "L_Barbell_Bench_Press_-_Medium_Grip__0.jpg",
      "Start"
     ],
     [
-     "Barbell_Bench_Press_-_Medium_Grip__1.jpg",
+     "L_Barbell_Bench_Press_-_Medium_Grip__1.jpg",
      "End"
     ]
    ],
@@ -290,7 +498,7 @@
    ],
    "kind": "still",
    "cols": 2,
-   "credit": [
+   "source": [
     "Stills: \"Pike Push Up with Feet Elevated\" by Lance Goyke on YouTube, CC BY licence",
     "https://www.youtube.com/watch?v=Z7QvNiUtjwQ"
    ]
@@ -303,11 +511,11 @@
    ],
    "img": [
     [
-     "Dumbbell_Incline_Row__0.jpg",
+     "L_Dumbbell_Incline_Row__0.jpg",
      "Start"
     ],
     [
-     "Dumbbell_Incline_Row__1.jpg",
+     "L_Dumbbell_Incline_Row__1.jpg",
      "End"
     ]
    ],
@@ -321,11 +529,11 @@
    ],
    "img": [
     [
-     "Incline_Dumbbell_Curl__0.jpg",
+     "L_Incline_Dumbbell_Curl__0.jpg",
      "Start"
     ],
     [
-     "Incline_Dumbbell_Curl__1.jpg",
+     "L_Incline_Dumbbell_Curl__1.jpg",
      "End"
     ]
    ],
@@ -339,11 +547,11 @@
    ],
    "img": [
     [
-     "Side_Lateral_Raise__0.jpg",
+     "L_Side_Lateral_Raise__0.jpg",
      "Start"
     ],
     [
-     "Side_Lateral_Raise__1.jpg",
+     "L_Side_Lateral_Raise__1.jpg",
      "End"
     ]
    ],
@@ -357,11 +565,11 @@
    ],
    "img": [
     [
-     "Triceps_Pushdown__0.jpg",
+     "L_Triceps_Pushdown__0.jpg",
      "Start"
     ],
     [
-     "Triceps_Pushdown__1.jpg",
+     "L_Triceps_Pushdown__1.jpg",
      "End"
     ]
    ],
@@ -375,11 +583,11 @@
    ],
    "img": [
     [
-     "Reverse_Flyes__0.jpg",
+     "L_Reverse_Flyes__0.jpg",
      "Start"
     ],
     [
-     "Reverse_Flyes__1.jpg",
+     "L_Reverse_Flyes__1.jpg",
      "End"
     ]
    ],
@@ -390,6 +598,26 @@
     "Roller across your upper back, hands behind your head, bum down.",
     "Lean back over it, then shift it a few cm higher.",
     "Rolling down onto your lower back."
+   ],
+   "img": [
+    [
+     "s_thoracicExtension__0.jpg",
+     "1. Roller across the upper back",
+     960,
+     450
+    ],
+    [
+     "s_thoracicExtension__1.jpg",
+     "2. Lean back over it",
+     960,
+     450
+    ]
+   ],
+   "kind": "still",
+   "cols": 1,
+   "source": [
+    "Stills: \"Foam roller thoracic spine extension movement and mobility | Feat. Tim Keeley | No.26 | Physio REHAB\" by Physio REHAB on YouTube, CC BY licence",
+    "https://www.youtube.com/watch?v=qCrYe698zJU"
    ]
   },
   "latStretch": {
@@ -397,6 +625,26 @@
     "Hold a rack or doorframe at hip height.",
     "Sit your hips back and let that arm stretch long.",
     "Rounding your lower back."
+   ],
+   "img": [
+    [
+     "s_latStretch__0.jpg",
+     "1. Hand on the rack",
+     700,
+     660
+    ],
+    [
+     "s_latStretch__1.jpg",
+     "2. Hips back, arm long",
+     700,
+     660
+    ]
+   ],
+   "kind": "still",
+   "cols": 2,
+   "source": [
+    "Stills: \"Single-arm lat stretch\" by Kim Schaper on YouTube, CC BY licence",
+    "https://www.youtube.com/watch?v=ThFRQ31Ycpw"
    ]
   },
   "couchStretch": {
@@ -404,6 +652,32 @@
     "Back knee on a pad against a wall or bench, shin up it.",
     "Tuck your hips and lift your chest until the front of the thigh stretches.",
     "Arching your back."
+   ],
+   "img": [
+    [
+     "s_couchStretch__2.jpg",
+     "1. Knee on a pad, shin up the wall",
+     760,
+     570
+    ],
+    [
+     "s_couchStretch__1.jpg",
+     "2. Hips tucked, chest up",
+     867,
+     650
+    ]
+   ],
+   "kind": "still",
+   "cols": 2,
+   "source": [
+    [
+     "Stills: \"How to do a Half Kneeling Hip Flexor Stretch Against a Wall or Couch\" by Get Strong with Emily on YouTube, CC BY licence",
+     "https://www.youtube.com/watch?v=hNdECbXkQHk"
+    ],
+    [
+     "Stills: \"Wall quadriceps-hip flexor stretch; solo and partner versions | Stretch Therapy\" by Kit Laughlin (Stretch Therapy) on YouTube, CC BY licence",
+     "https://www.youtube.com/watch?v=0-WMSkf-kg4"
+    ]
    ]
   },
   "weightedDip": {
@@ -414,11 +688,11 @@
    ],
    "img": [
     [
-     "Parallel_Bar_Dip__0.jpg",
+     "L_Parallel_Bar_Dip__0.jpg",
      "Start"
     ],
     [
-     "Parallel_Bar_Dip__1.jpg",
+     "L_Parallel_Bar_Dip__1.jpg",
      "End"
     ]
    ],
@@ -433,11 +707,11 @@
    ],
    "img": [
     [
-     "Pullups__0.jpg",
+     "L_Pullups__0.jpg",
      "Start"
     ],
     [
-     "Pullups__1.jpg",
+     "L_Pullups__1.jpg",
      "End"
     ]
    ],
@@ -452,11 +726,11 @@
    ],
    "img": [
     [
-     "Dumbbell_One-Arm_Shoulder_Press__0.jpg",
+     "L_Dumbbell_One-Arm_Shoulder_Press__0.jpg",
      "Start"
     ],
     [
-     "Dumbbell_One-Arm_Shoulder_Press__1.jpg",
+     "L_Dumbbell_One-Arm_Shoulder_Press__1.jpg",
      "End"
     ]
    ],
@@ -470,11 +744,11 @@
    ],
    "img": [
     [
-     "Wide-Grip_Lat_Pulldown__0.jpg",
+     "L_Wide-Grip_Lat_Pulldown__0.jpg",
      "Start"
     ],
     [
-     "Wide-Grip_Lat_Pulldown__1.jpg",
+     "L_Wide-Grip_Lat_Pulldown__1.jpg",
      "End"
     ]
    ],
@@ -488,11 +762,11 @@
    ],
    "img": [
     [
-     "Hammer_Curls__0.jpg",
+     "L_Hammer_Curls__0.jpg",
      "Start"
     ],
     [
-     "Hammer_Curls__1.jpg",
+     "L_Hammer_Curls__1.jpg",
      "End"
     ]
    ],
@@ -506,11 +780,11 @@
    ],
    "img": [
     [
-     "Trap_Bar_Deadlift__0.jpg",
+     "L_Trap_Bar_Deadlift__0.jpg",
      "Start"
     ],
     [
-     "Trap_Bar_Deadlift__1.jpg",
+     "L_Trap_Bar_Deadlift__1.jpg",
      "End"
     ]
    ],
@@ -524,11 +798,11 @@
    ],
    "img": [
     [
-     "Standing_Dumbbell_Calf_Raise__0.jpg",
+     "L_Standing_Dumbbell_Calf_Raise__0.jpg",
      "Start"
     ],
     [
-     "Standing_Dumbbell_Calf_Raise__1.jpg",
+     "L_Standing_Dumbbell_Calf_Raise__1.jpg",
      "End"
     ]
    ],
@@ -543,11 +817,11 @@
    ],
    "img": [
     [
-     "Leg_Press__0.jpg",
+     "L_Leg_Press__0.jpg",
      "Start"
     ],
     [
-     "Leg_Press__1.jpg",
+     "L_Leg_Press__1.jpg",
      "End"
     ]
    ],
@@ -561,11 +835,11 @@
    ],
    "img": [
     [
-     "Natural_Glute_Ham_Raise__0.jpg",
+     "L_Natural_Glute_Ham_Raise__0.jpg",
      "Start"
     ],
     [
-     "Natural_Glute_Ham_Raise__1.jpg",
+     "L_Natural_Glute_Ham_Raise__1.jpg",
      "End"
     ]
    ],
@@ -580,11 +854,11 @@
    ],
    "img": [
     [
-     "Thigh_Abductor__0.jpg",
+     "L_Thigh_Abductor__0.jpg",
      "Start"
     ],
     [
-     "Thigh_Abductor__1.jpg",
+     "L_Thigh_Abductor__1.jpg",
      "End"
     ]
    ],
@@ -598,11 +872,11 @@
    ],
    "img": [
     [
-     "Hyperextensions_Back_Extensions__0.jpg",
+     "L_Hyperextensions_Back_Extensions__0.jpg",
      "Start"
     ],
     [
-     "Hyperextensions_Back_Extensions__1.jpg",
+     "L_Hyperextensions_Back_Extensions__1.jpg",
      "End"
     ]
    ],
@@ -616,11 +890,11 @@
    ],
    "img": [
     [
-     "Hanging_Leg_Raise__0.jpg",
+     "L_Hanging_Leg_Raise__0.jpg",
      "Start"
     ],
     [
-     "Hanging_Leg_Raise__1.jpg",
+     "L_Hanging_Leg_Raise__1.jpg",
      "End"
     ]
    ],
@@ -631,6 +905,26 @@
     "Sit with one leg bent in front and one out to the side, both at 90°.",
     "Sit tall and lean gently over the front shin.",
     "Forcing the knee. Prop your hip on a cushion."
+   ],
+   "img": [
+    [
+     "s_ninetyNinety__0.jpg",
+     "1. Sit tall in 90/90",
+     960,
+     699
+    ],
+    [
+     "s_ninetyNinety__1.jpg",
+     "2. Lean over front shin",
+     960,
+     699
+    ]
+   ],
+   "kind": "still",
+   "cols": 2,
+   "source": [
+    "Stills: \"How to Do a 90:90 Static Stretch\" by Get Strong with Emily on YouTube, CC BY licence",
+    "https://www.youtube.com/watch?v=HtYIESq_D-g"
    ]
   },
   "pigeon": {
@@ -638,6 +932,26 @@
     "Front shin across in front of you, back leg straight behind.",
     "Lower your chest over the front leg.",
     "Twisting the front knee. Angle the shin and use a cushion."
+   ],
+   "img": [
+    [
+     "s_pigeon__0.jpg",
+     "1. Shin across, leg back",
+     862,
+     575
+    ],
+    [
+     "s_pigeon__1.jpg",
+     "2. Chest over front leg",
+     840,
+     560
+    ]
+   ],
+   "kind": "still",
+   "cols": 2,
+   "source": [
+    "Stills: \"How to do a Floor Pigeon Stretch\" by Get Strong with Emily on YouTube, CC BY licence",
+    "https://www.youtube.com/watch?v=hjrk_325law"
    ]
   },
   "bulgarianSplitSquat": {
@@ -648,11 +962,11 @@
    ],
    "img": [
     [
-     "Split_Squat_with_Dumbbells__0.jpg",
+     "L_Split_Squat_with_Dumbbells__0.jpg",
      "Start"
     ],
     [
-     "Split_Squat_with_Dumbbells__1.jpg",
+     "L_Split_Squat_with_Dumbbells__1.jpg",
      "End"
     ]
    ],
@@ -666,11 +980,11 @@
    ],
    "img": [
     [
-     "Seated_Leg_Curl__0.jpg",
+     "L_Seated_Leg_Curl__0.jpg",
      "Start"
     ],
     [
-     "Seated_Leg_Curl__1.jpg",
+     "L_Seated_Leg_Curl__1.jpg",
      "End"
     ]
    ],
@@ -684,11 +998,11 @@
    ],
    "img": [
     [
-     "Barbell_Hip_Thrust__0.jpg",
+     "L_Barbell_Hip_Thrust__0.jpg",
      "Start"
     ],
     [
-     "Barbell_Hip_Thrust__1.jpg",
+     "L_Barbell_Hip_Thrust__1.jpg",
      "End"
     ]
    ],
@@ -716,7 +1030,7 @@
    ],
    "kind": "still",
    "cols": 1,
-   "credit": [
+   "source": [
     "Stills: \"Copenhagen plank - short lever\" by Kim Schaper on YouTube, CC BY licence",
     "https://www.youtube.com/watch?v=AQ6VzxaJem0"
    ]
@@ -729,11 +1043,11 @@
    ],
    "img": [
     [
-     "Kettlebell_One-Legged_Deadlift__0.jpg",
+     "L_Kettlebell_One-Legged_Deadlift__0.jpg",
      "Start"
     ],
     [
-     "Kettlebell_One-Legged_Deadlift__1.jpg",
+     "L_Kettlebell_One-Legged_Deadlift__1.jpg",
      "End"
     ]
    ],
@@ -748,11 +1062,11 @@
    ],
    "img": [
     [
-     "Pallof_Press__0.jpg",
+     "L_Pallof_Press__0.jpg",
      "Start"
     ],
     [
-     "Pallof_Press__1.jpg",
+     "L_Pallof_Press__1.jpg",
      "End"
     ]
    ],
@@ -780,7 +1094,7 @@
    ],
    "kind": "still",
    "cols": 2,
-   "credit": [
+   "source": [
     "Stills: \"How to L Sit with Perfect form | L Sit Progressions\" by Termar Lawton on YouTube, CC BY licence",
     "https://www.youtube.com/watch?v=KsYapfzQh4A"
    ]
@@ -813,7 +1127,7 @@
    ],
    "kind": "still",
    "cols": 2,
-   "credit": [
+   "source": [
     "Stills: \"Suitcase Carry For Core Strength & Endurance\" by REACH Rehab + Chiropractic Performance Center on YouTube, CC BY licence",
     "https://www.youtube.com/watch?v=rMQZYi4mJ5o"
    ]
@@ -826,11 +1140,11 @@
    ],
    "img": [
     [
-     "Rope_Jumping__0.jpg",
+     "L_Rope_Jumping__0.jpg",
      "Start"
     ],
     [
-     "Rope_Jumping__1.jpg",
+     "L_Rope_Jumping__1.jpg",
      "End"
     ]
    ],
@@ -844,11 +1158,11 @@
    ],
    "img": [
     [
-     "Single-Leg_Hop_Progression__0.jpg",
+     "L_Single-Leg_Hop_Progression__0.jpg",
      "Start"
     ],
     [
-     "Single-Leg_Hop_Progression__1.jpg",
+     "L_Single-Leg_Hop_Progression__1.jpg",
      "End"
     ]
    ],
@@ -862,11 +1176,11 @@
    ],
    "img": [
     [
-     "Lateral_Bound__0.jpg",
+     "L_Lateral_Bound__0.jpg",
      "Start"
     ],
     [
-     "Lateral_Bound__1.jpg",
+     "L_Lateral_Bound__1.jpg",
      "End"
     ]
    ],
@@ -902,7 +1216,7 @@
    "kind": "still",
    "cols": 1,
    "imgNote": "The photo shows one leg at a time, which is the easier version. Yours is both heels together. Drop to one leg if both won't leave the floor.",
-   "credit": [
+   "source": [
     "Stills: \"How to L Sit with Perfect form | L Sit Progressions\" by Termar Lawton on YouTube, CC BY licence",
     "https://www.youtube.com/watch?v=KsYapfzQh4A"
    ]
@@ -929,7 +1243,7 @@
    ],
    "kind": "still",
    "cols": 2,
-   "credit": [
+   "source": [
     "Stills: \"Are You Doing DIPS Correctly? AVOID MISTAKES! [BARS + RINGS]\" by School of Calisthenics on YouTube, CC BY licence",
     "https://www.youtube.com/watch?v=ZHvuqzdaZUQ"
    ]
@@ -962,7 +1276,7 @@
    ],
    "kind": "still",
    "cols": 2,
-   "credit": [
+   "source": [
     "Stills: \"Elephant walk: best lower back and hamstring stretch\" by Kit Laughlin (Stretch Therapy) on YouTube, CC BY licence",
     "https://www.youtube.com/watch?v=Fu01tG0aYiM"
    ]
@@ -975,11 +1289,11 @@
    ],
    "img": [
     [
-     "Hamstring_Stretch__0.jpg",
+     "L_Hamstring_Stretch__0.jpg",
      "Start"
     ],
     [
-     "Hamstring_Stretch__1.jpg",
+     "L_Hamstring_Stretch__1.jpg",
      "End"
     ]
    ],
@@ -1019,7 +1333,7 @@
    ],
    "kind": "still",
    "cols": 2,
-   "credit": [
+   "source": [
     "Stills: \"How to Perform Muscle Ups - MU Training Progressions\" by Top Form Fitness on YouTube, CC BY licence",
     "https://www.youtube.com/watch?v=rrQ3SKHMtdM"
    ]
@@ -1052,7 +1366,7 @@
    ],
    "kind": "still",
    "cols": 1,
-   "credit": [
+   "source": [
     "Stills: \"How To Do Archer Push-up\" by Fitness Volt on YouTube, CC BY licence",
     "https://www.youtube.com/watch?v=ZHNruO0JYW0"
    ]
@@ -1065,11 +1379,11 @@
    ],
    "img": [
     [
-     "Plate_Pinch__0.jpg",
+     "L_Plate_Pinch__0.jpg",
      "Start"
     ],
     [
-     "Plate_Pinch__1.jpg",
+     "L_Plate_Pinch__1.jpg",
      "End"
     ]
    ],
@@ -1092,7 +1406,7 @@
    "kind": "still",
    "cols": 1,
    "imgNote": "Only the back-of-head half is pictured. The forehead half is the same thing facing the wall.",
-   "credit": [
+   "source": [
     "Stills: \"4 Isometric Strength Exercises for Neck Pain\" by Physio REHAB (Tim Keeley) on YouTube, CC BY licence",
     "https://www.youtube.com/watch?v=j9Gy2HFo7W0"
    ]
@@ -1105,11 +1419,11 @@
    ],
    "img": [
     [
-     "Isometric_Neck_Exercise_-_Sides__0.jpg",
+     "L_Isometric_Neck_Exercise_-_Sides__0.jpg",
      "Start"
     ],
     [
-     "Isometric_Neck_Exercise_-_Sides__1.jpg",
+     "L_Isometric_Neck_Exercise_-_Sides__1.jpg",
      "End"
     ]
    ],
@@ -1120,6 +1434,26 @@
     "Wraps and gloves on.",
     "2-minute rounds at a moderate pace, 1 minute rest.",
     "Pivoting on a planted foot. Let the heel lift and step to turn."
+   ],
+   "img": [
+    [
+     "s_bagRounds__0.jpg",
+     "1. Stance, guard up",
+     560,
+     720
+    ],
+    [
+     "s_bagRounds__1.jpg",
+     "2. Jab lands",
+     560,
+     720
+    ]
+   ],
+   "kind": "still",
+   "cols": 2,
+   "source": [
+    "Stills: \"Sandsack Training / Boxen lernen für Anfänger am Sandsack\" by Coach Ferhat on YouTube, CC BY licence",
+    "https://www.youtube.com/watch?v=F1UYaW4q9bY"
    ]
   },
   "zone2Ride": {
@@ -1134,6 +1468,26 @@
     "Sit on the ball under one glute.",
     "Roll slowly, stop on a tender spot and breathe.",
     "Pressing too hard. 6/10 at most."
+   ],
+   "img": [
+    [
+     "s_ballRelease__0.jpg",
+     "1. Ball under one glute",
+     880,
+     554
+    ],
+    [
+     "s_ballRelease__1.jpg",
+     "2. Sit on it, roll",
+     880,
+     554
+    ]
+   ],
+   "kind": "still",
+   "cols": 2,
+   "source": [
+    "Stills: \"How to Lacrosse Ball Roll Your Glutes\" by Get Strong with Emily on YouTube, CC BY licence",
+    "https://www.youtube.com/watch?v=n1kKEzJt29M"
    ]
   },
   "saunaNeckSide": {
@@ -1144,11 +1498,11 @@
    ],
    "img": [
     [
-     "Side_Neck_Stretch__0.jpg",
+     "L_Side_Neck_Stretch__0.jpg",
      "Start"
     ],
     [
-     "Side_Neck_Stretch__1.jpg",
+     "L_Side_Neck_Stretch__1.jpg",
      "End"
     ]
    ],
@@ -1163,11 +1517,11 @@
    ],
    "img": [
     [
-     "Chin_To_Chest_Stretch__0.jpg",
+     "L_Chin_To_Chest_Stretch__0.jpg",
      "Start"
     ],
     [
-     "Chin_To_Chest_Stretch__1.jpg",
+     "L_Chin_To_Chest_Stretch__1.jpg",
      "End"
     ]
    ],
@@ -1179,6 +1533,26 @@
     "Hands on the bench behind you, fingers pointing back.",
     "Lift your chest and squeeze your shoulder blades. 30 s.",
     "Shrugging."
+   ],
+   "img": [
+    [
+     "s_saunaChest__0.jpg",
+     "1. Hands behind, fingers back",
+     700,
+     525
+    ],
+    [
+     "s_saunaChest__1.jpg",
+     "2. Chest lifted",
+     700,
+     525
+    ]
+   ],
+   "kind": "still",
+   "cols": 2,
+   "source": [
+    "Stills: \"How to do a Reverse Tabletop to Foldover Dynamic Stretch\" by Get Strong with Emily on YouTube, CC BY licence",
+    "https://www.youtube.com/watch?v=vlMyOJiJczo"
    ]
   },
   "saunaTwist": {
@@ -1186,6 +1560,20 @@
     "Sit tall, one hand on the opposite knee.",
     "Turn gently to look over your shoulder. 30 s each side.",
     "Forcing the twist."
+   ],
+   "img": [
+    [
+     "s_saunaTwist__0.jpg",
+     "Sit tall, hand on the opposite knee",
+     596,
+     954
+    ]
+   ],
+   "kind": "still",
+   "cols": 2,
+   "source": [
+    "Stills: \"5 Simple Chair Yoga Poses to Feel Amazing Every Day #ChairYoga #YogaForBeginners #FeelAmazing\" by Yoga ETC with Tina on YouTube, CC BY licence",
+    "https://www.youtube.com/watch?v=WDwvYzkwVV4"
    ]
   },
   "saunaHamstring": {
@@ -1193,6 +1581,26 @@
     "One leg straight along the bench, other foot on the floor.",
     "Lean forward from the hips with a flat back. 30 s each side.",
     "Rounding your back to reach."
+   ],
+   "img": [
+    [
+     "s_saunaHamstring__0.jpg",
+     "1. One leg along bench",
+     827,
+     620
+    ],
+    [
+     "s_saunaHamstring__1.jpg",
+     "2. Lean forward, flat back",
+     960,
+     720
+    ]
+   ],
+   "kind": "still",
+   "cols": 2,
+   "source": [
+    "Stills: \"Hamstring Stretch\" by Motion on YouTube, CC BY licence",
+    "https://www.youtube.com/watch?v=9N0qvQblZXk"
    ]
   },
   "saunaHips": {
@@ -1200,6 +1608,26 @@
     "Ankle on the opposite knee.",
     "Sit tall and lean forward. 30 s each side.",
     "Pushing down on the knee."
+   ],
+   "img": [
+    [
+     "s_saunaHips__0.jpg",
+     "1. Ankle on opposite knee",
+     780,
+     585
+    ],
+    [
+     "s_saunaHips__1.jpg",
+     "2. Sit tall, lean forward",
+     780,
+     585
+    ]
+   ],
+   "kind": "still",
+   "cols": 2,
+   "source": [
+    "Stills: \"Cherie demos chair piriformis | Hip pain and sciatica self-treatment | Stretch Therapy\" by Kit Laughlin (Stretch Therapy) on YouTube, CC BY licence",
+    "https://www.youtube.com/watch?v=IoJWQyZ86Wg"
    ]
   },
   "halfKneelingHipLoad": {
@@ -1209,9 +1637,29 @@
     "Arching your back."
    ],
    "demo": {
-    "label": "Maximus Vamvaketis, 'Athlete with weak hips?' (loaded half-kneeling hip mobility)",
+    "label": "Demo",
     "url": "https://www.instagram.com/maximusvam/reel/DeA9z3yNYCk/"
-   }
+   },
+   "img": [
+    [
+     "s_halfKneelingHipLoad__0.jpg",
+     "1. Start, hips tucked (shown without the plate)",
+     625,
+     630
+    ],
+    [
+     "s_halfKneelingHipLoad__1.jpg",
+     "2. Rock forward over the front foot",
+     625,
+     630
+    ]
+   ],
+   "kind": "still",
+   "cols": 2,
+   "source": [
+    "Stills: \"How to do a Half Kneeling Dynamic Hip Flexor Stretch\" by Get Strong with Emily on YouTube, CC BY licence",
+    "https://www.youtube.com/watch?v=ZDlarMAc6hA"
+   ]
   },
   "pigeonRaise": {
    "b": [
@@ -1220,9 +1668,29 @@
     "Leaning away to cheat it."
    ],
    "demo": {
-    "label": "Maximus Vamvaketis, 'Athlete with weak hips?' (pigeon raises)",
+    "label": "Demo",
     "url": "https://www.instagram.com/maximusvam/reel/DeA9z3yNYCk/"
-   }
+   },
+   "img": [
+    [
+     "s_pigeonRaise__0.jpg",
+     "1. Sit in 90/90",
+     760,
+     570
+    ],
+    [
+     "s_pigeonRaise__1.jpg",
+     "2. Back foot lifted",
+     760,
+     570
+    ]
+   ],
+   "kind": "still",
+   "cols": 2,
+   "source": [
+    "Stills: \"90/90 Trail Leg Liftoffs | 5-Level Hip Internal Rotation Progression\" by Ethos on YouTube, CC BY licence",
+    "https://www.youtube.com/watch?v=kcXzSB4QT-s"
+   ]
   },
   "proneStickExtension": {
    "b": [
@@ -1231,9 +1699,29 @@
     "Lifting with your lower back."
    ],
    "demo": {
-    "label": "Andrew (Bulletproof Dad), thoracic stick drills",
+    "label": "Demo",
     "url": "https://www.instagram.com/bullet_proofdad/reel/DfM8qS-BZju/"
-   }
+   },
+   "img": [
+    [
+     "s_proneStickExtension__0.jpg",
+     "1. Face down, arms overhead (shown without the stick)",
+     910,
+     578
+    ],
+    [
+     "s_proneStickExtension__1.jpg",
+     "2. Lift off the floor, hold",
+     910,
+     578
+    ]
+   ],
+   "kind": "still",
+   "cols": 2,
+   "source": [
+    "Stills: \"How to do a Prone Y Raise\" by Get Strong with Emily on YouTube, CC BY licence",
+    "https://www.youtube.com/watch?v=YpE7HmoJ2wY"
+   ]
   },
   "eveningStretch": {
    "b": [
@@ -1248,15 +1736,75 @@
     "Lying twist 1 min each side"
    ],
    "demo": {
-    "label": "Trevor Shan, 10 minute evening stretching routine",
+    "label": "Demo",
     "url": "https://www.instagram.com/trevorsinstinct/reel/DehsY0fhtSF/"
-   }
+   },
+   "img": [
+    [
+     "s_eveningStretch__0.jpg",
+     "1. Forward fold",
+     780,
+     439
+    ],
+    [
+     "s_eveningStretch__1.jpg",
+     "2. Sphinx",
+     900,
+     506
+    ],
+    [
+     "s_eveningStretch__2.jpg",
+     "3. Pigeon",
+     924,
+     520
+    ],
+    [
+     "s_eveningStretch__3.jpg",
+     "4. Lying twist",
+     704,
+     396
+    ]
+   ],
+   "kind": "still",
+   "cols": 2,
+   "source": [
+    [
+     "Stills: \"Seated Forward (Paschimottanasana) | yoga oefeningen\" by Gezond10 on YouTube, CC BY licence",
+     "https://www.youtube.com/watch?v=nwdyOjT-lW0"
+    ],
+    [
+     "Stills: \"Sphinx Pose | yoga oefeningen\" by Gezond10 on YouTube, CC BY licence",
+     "https://www.youtube.com/watch?v=7YPzCoGp5Pg"
+    ],
+    [
+     "Stills: \"Pigeon Pose | The King of Hip Openers | yoga oefeningen\" by Gezond10 on YouTube, CC BY licence",
+     "https://www.youtube.com/watch?v=NnB3aC_yiOQ"
+    ],
+    [
+     "Stills: \"Rotation Right pose (Chakrasana right) | yoga oefeningen\" by Gezond10 on YouTube, CC BY licence",
+     "https://www.youtube.com/watch?v=XXJDeuixZ80"
+    ]
+   ]
   },
   "cupping": {
    "b": [
     "Light to moderate suction on the glutes or the muscles beside the spine.",
     "Leave 5–10 min, or slide gently with oil.",
     "Doing it within a few hours of the sauna."
+   ],
+   "img": [
+    [
+     "s_cupping__0.jpg",
+     "Cups either side of the spine",
+     900,
+     444
+    ]
+   ],
+   "kind": "still",
+   "cols": 1,
+   "source": [
+    "Stills: \"Step Into a Cupping Appointment\" by Southern California University of Health Sciences on YouTube, CC BY licence",
+    "https://www.youtube.com/watch?v=1fIEzHldM4k"
    ]
   }
  }

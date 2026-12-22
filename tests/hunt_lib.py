@@ -8,11 +8,11 @@ import re as _re
 VER=int(_re.search(r'const VERSION = (\d+)',open(ROOT+'/app.js').read()).group(1))            # the build number, read from the app
 CACHE_NAME=_re.search(r"training-v\d+",open(ROOT+'/sw.js').read()).group(0)   # the offline copy's name
 class App:
-    def __init__(s, when='2026-12-22T14:10:00+11:00', seed=None, w=390, h=844, port=8770, sw='block', dpr=2, theme=None, flow=False, root=None, cmd=None):
+    def __init__(s, when='2026-12-22T14:10:00+11:00', seed=None, w=390, h=844, port=8770, sw='block', dpr=2, theme=None, flow=False, root=None, cmd=None, mobile=True):
         s.srv=subprocess.Popen(cmd or [sys.executable,'-m','http.server',str(port),'--bind','127.0.0.1'],cwd=root or APP,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(0.8)
         s.pw=sync_playwright().start()
         s.b=s.pw.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
-        s.ctx=s.b.new_context(viewport={'width':w,'height':h},device_scale_factor=dpr,service_workers=sw,is_mobile=True,has_touch=True,color_scheme=theme or 'dark',permissions=['clipboard-read','clipboard-write'])
+        s.ctx=s.b.new_context(viewport={'width':w,'height':h},device_scale_factor=dpr,service_workers=sw,is_mobile=mobile,has_touch=mobile,color_scheme=theme or 'dark',permissions=['clipboard-read','clipboard-write'])   # mobile=False: a computer with a mouse
         s.pg=s.ctx.new_page(); s.errs=[]; s.url=f'http://127.0.0.1:{port}/'
         s.pg.on('console',lambda m: s.errs.append('console:'+m.text) if m.type in('error','warning') and 'fonts.g' not in m.text and 'ERR_' not in m.text else None)
         s.pg.on('pageerror',lambda e: s.errs.append('pageerror:'+str(e)))

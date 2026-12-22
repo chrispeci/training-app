@@ -47,9 +47,10 @@ def run(src, label, port, sw='allow'):
     v=bump(tmp, sw=False); press_update(a); got=version(a); out.append((f'1st update (script only): shows {v}', got==v, got))
     pg.wait_for_timeout(150); out.append(('says it is up to date', f'Up to date · version {v}' in a.text('#toast'), a.text('#toast')))
     v=bump(tmp, sw=True); press_update(a); got=version(a); out.append((f'2nd update straight after (script + offline helper): shows {v}', got==v, got))
-    v=bump(tmp, sw=False, data=('"name": "Upper A"','"name": "Upper A changed"')); press_update(a); got=version(a)
+    nm=a.ev("P.sessions[sessionIdFor(today())].name")   # today's session, whichever weekday the test runs on
+    v=bump(tmp, sw=False, data=(f'"name": "{nm}"',f'"name": "{nm} changed"')); press_update(a); got=version(a)
     pg.locator('#tabs [data-v=today]').tap(); pg.wait_for_timeout(100)
-    out.append((f'3rd update straight after (script + program): shows {v} and the new program', got==v and 'Upper A changed' in a.text(), (got, 'Upper A changed' in a.text())))
+    out.append((f'3rd update straight after (script + program): shows {v} and the new program', got==v and f'{nm} changed' in a.text(), (got, nm, f'{nm} changed' in a.text())))
     out.append(('log is kept through updates', 'keep me' in a.ev(f"localStorage.getItem('day:{today}')")))
     # plain reopen after a change: picks it up without pressing anything
     v=bump(tmp, sw=False); pg.reload(); got=version(a); out.append((f'reopening the app picks up a new version by itself: {v}', got==v, got))
