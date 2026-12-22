@@ -6,8 +6,8 @@ let P = null, H = null;
 const DOW = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const DAYNAME = { sun: 'Sunday', mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday' };
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const REST_SECONDS = 120;
-const VERSION = 21; // shown at the bottom of Body, so you can tell which version the phone is running
+const REST_SECONDS = 60;
+const VERSION = 22; // shown at the bottom of Body, so you can tell which version the phone is running
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -23,7 +23,7 @@ const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 86400000);
 const short = k => { const d = parse(k); return `${DAYNAME[dowOf(k)].slice(0, 3)} ${d.getDate()} ${MON[d.getMonth()]}`; };
 const weekOf = k => Math.floor(daysBetween(P.block.start, k) / 7) + 1;
 const blockOver = k => weekOf(k) > P.block.weeks;
-const blockLabel = k => blockOver(k) ? `Block ${P.block.number} finished` : weekOf(k) < 1 ? `Before block ${P.block.number}` : `Block ${P.block.number}, week ${weekOf(k)}`;
+const blockLabel = k => blockOver(k) ? `Block ${P.block.number} finished` : weekOf(k) < 1 ? `Block ${P.block.number} starts ${short(P.block.start)}` : `Block ${P.block.number}, week ${weekOf(k)}`;
 
 /* ---------- storage ---------- */
 const LS = {
@@ -43,8 +43,9 @@ const getPath = (obj, path) => path.split('.').reduce((o, p) => (o == null ? und
 
 /* ---------- program logic ---------- */
 const exName = id => (P.exercises[id] && P.exercises[id].name) || id;
-const planFor = k => P.week[dowOf(k)];
-const sessionIdFor = k => day(k).session || planFor(k).session;
+/* The fixed week, plus one-off dated changes from the program (P.overrides). */
+const planFor = k => ({ ...P.week[dowOf(k)], ...((P.overrides || {})[k] || {}) });
+const sessionIdFor = k => { const id = day(k).session; return id && P.sessions[id] ? id : planFor(k).session; };
 
 function locFor(sid, k) {
   const s = P.sessions[sid];
@@ -79,11 +80,13 @@ function sessionBlocks(sid, k) {
   s.blocks.forEach(b => (b.items || []).forEach(i => { if (i.slot) slotCount[i.slot] = (slotCount[i.slot] || 0) + 1; }));
   const keyOf = i => i.slot ? (slotCount[i.slot] > 1 ? i.slot + '-' + i.ex : i.slot) : i.ex;
   const withKeys = items => (items || []).map(i => ({ ...i, _key: keyOf(i) }));
+  const stage = items => items.map(i => i.runStage ? { ...i, target: `Stage ${runStage()}: ${P.run.stages[runStage()].session}` } : i);
   return s.blocks
     .filter(b => !b.onlyAt || !loc || b.onlyAt === loc)
+    .filter(b => !b.startsOn || k >= b.startsOn)   // a block can switch on from a date (hops and jogs start with block 2)
     .map(b => {
       if (b.useBlock) { const ub = P.blocks[b.useBlock]; return { ...b, note: ub.note, items: resolveItems(withKeys(ub.items), loc, wk) }; }
-      return { ...b, items: resolveItems(withKeys(b.items), loc, wk) };
+      return { ...b, items: stage(resolveItems(withKeys(b.items), loc, wk)) };
     });
 }
 
@@ -104,10 +107,9 @@ const altOf = item => ({ ...item, load: null, loadNote: undefined, warmUpSets: u
 const loadValue = l => ((String(l ?? '').match(/^(\+?[\d.]+)\s*kg/) || [])[1] || '');
 const kneeFlags = c => c ? [['kneeSwelling', 'swelling'], ['kneeStraightensLess', 'straightens less'], ['kneePainfulClicking', 'painful clicking']].filter(([f]) => c[f]).map(([, l]) => l) : [];
 const kneeStop = k => kneeFlags(day(k).check).length > 0;
-const plyoFreq = () => settings().plyoFreq || P.blocks.plyo.frequency;
 const runStage = () => settings().runStage || P.run.current;
-const plyoDue = k => plyoFreq() === 'daily' || daysBetween(P.block.start, k) % 2 === 0;
-const runDay = k => P.run.days.includes(dowOf(k));
+const hadImpact = k => sessionBlocks(sessionIdFor(k), k).some(b => b.skipOnKneeStop);   // hops or a jog in that day's session
+const moveKind = d => d.move || settings().move || (P.move || {}).default || 'walk';
 const isSaunaDay = k => sessionBlocks(sessionIdFor(k), k).some(b => /sauna/i.test(b.name));
 const waterTarget = k => (isSaunaDay(k) ? P.food.water.saunaDayLitres : P.food.water.targetLitres) * 1000;
 /* Beef or chicken week: your switch wins, until the program moves its 'since' date. Then the program's pick applies again. */
@@ -199,8 +201,7 @@ function viewToday() {
 function viewCheck(k, d) {
   const c = d.check || {};
   const y = addDays(k, -1);
-  const yPlyoInSession = sessionBlocks(sessionIdFor(y), y).some(b => b.useBlock === 'plyo');
-  const showAfter = ((planFor(y).timeline.some(t => t.kind === 'plyo') || yPlyoInSession) && plyoDue(y)) || runDay(y);
+  const showAfter = hadImpact(y);
   let groupDone = false;
   const rows = P.morningCheck.fields.map(f => {
     if (f.id === 'afterPlyos' && !showAfter) return '';
@@ -239,11 +240,15 @@ function viewDay(k, d) {
   parts.push(stop ? `<span class="red">Knee: ${esc(flags.join(', '))}</span>` : 'Knee clear');
   let html = future ? `<div class="sub" style="margin:-6px 0 12px">Plan for the day · morning check opens on the day</div>`
     : `<div class="sub" style="margin:-6px 0 12px">${parts.join(' · ')} · <button class="link" data-act="editCheck">Edit</button></div>`;
-  if (stop) html += `<div class="alert"><b>Knee stop signal.</b> No lower-body work, plyos or running today. Get it seen.</div>`;
+  if (stop) html += `<div class="alert"><b>Knee stop signal.</b> No leg session, hops or jog today. Get it seen.</div>`;
+  if (weekOf(k) < 1 && P.block.beforeNote) html += `<p class="note" style="margin:-4px 2px 10px">${esc(P.block.beforeNote)}</p>`;
   if (c.afterPlyos) html += `<div class="alert warn">${esc(P.run.nextMorningRule)}</div>`;
   if (c.backPain >= 6) html += `<div class="alert warn">Back pain ${c.backPain}/10. Go by the back rules in the session's Guidelines.</div>`;
 
-  const rows = plan.timeline.map(t => {
+  // Default: walk or ride in the morning, session in the afternoon. The swap button trades their places for this day only.
+  const swapped = !!d.swapMove, sessT = plan.timeline.find(t => t.kind === 'session'), moveT = plan.timeline.find(t => t.kind === 'move');
+  const timeline = plan.timeline.map(t => !swapped || !sessT || !moveT ? t : t.kind === 'move' ? { ...sessT, time: t.time } : t.kind === 'session' ? { ...moveT, time: t.time } : t);
+  const rows = timeline.map(t => {
     const tick = (key, label, sub, act, extra) => `<div class="tl ${done[key] ? 'done' : ''}"><div class="t">${esc(t.time)}</div>
       <div class="grow" ${act || ''}><div class="name">${label}</div>${sub ? `<div class="sub">${sub}</div>` : ''}${extra || ''}</div>
       <button class="tick ${done[key] ? 'on' : ''}" data-act="tick" data-k="${key}" aria-label="Done"></button></div>`;
@@ -256,7 +261,8 @@ function viewDay(k, d) {
         return `<div class="tl"><div class="t">${esc(t.time)}</div><div class="grow"><div class="sess ${fin ? 'done' : ''}">
           <div class="name">${esc(s.name)}${fin ? ' · done' : ''}</div><div class="sub">${s.minutes} min · ${esc(where || '')}</div>
           ${t.sub ? `<div class="note" style="margin-top:2px">${esc(t.sub)}</div>` : ''}
-          ${stop && s.rewriteAfterSurgery ? '<div class="note red">Knee stop signal: skip this one today.</div>' : ''}
+          ${stop && s.legs ? '<div class="note red">Knee stop signal: skip this one today.</div>' : ''}
+          ${swapped && s.morningNote ? `<div class="note amber">${esc(s.morningNote)}</div>` : ''}
           <div class="acts"><button class="btn ghost sm" data-act="sheet" data-s="change">Change session</button>
           <button class="btn sm" data-act="openSession">${fin ? 'Open' : future ? 'View' : 'Start'}</button></div></div></div></div>`;
       }
@@ -269,14 +275,14 @@ function viewDay(k, d) {
         const list = open ? `<div class="meal"><div class="items">${items.map(([n, a]) => `<div class="it"><span>${esc(n)}</span><span>${esc(a)}</span></div>`).join('')}</div>${mn ? `<div class="note">${esc(mn)}</div>` : ''}</div>` : '';
         return tick(mk, esc(m.name), open ? 'Tap to hide portions' : 'Tap for portions', `data-act="meal" data-m="${t.meal}"`, list);
       }
-      case 'plyo':
-        if (stop || !plyoDue(k)) return '';
-        return tick('plyo', 'Physio plyos', `${P.blocks.plyo.minutes} min${t.sub ? ' · ' + esc(t.sub) : ''} · tap for the list`, 'data-act="sheet" data-s="block" data-b="plyo"');
-      case 'run':
-        if (stop || !runDay(k)) return '';
-        return tick('run', `Run · stage ${runStage()}`, esc(P.run.stages[runStage()].session));
-      case 'walk':
-        return tick('walk', esc(t.title || 'Walk'), esc(t.sub || ''));
+      case 'move': {
+        const mv = moveKind(d), M = P.move || {};
+        return `<div class="tl ${done.walk ? 'done' : ''}"><div class="t">${esc(t.time)}</div><div class="grow">
+          <div class="name">${swapped ? 'Afternoon' : 'Morning'} ${mv === 'ride' ? 'ride' : 'walk'}</div><div class="sub">${M.minutes || 30} min · ${esc(M.note || '')}</div>
+          <div class="moverow"><div class="seg">${(M.options || ['walk', 'ride']).map(o => `<button data-act="move" data-val="${o}" class="${mv === o ? 'on' : ''}">${o === 'ride' ? 'Ride' : 'Walk'}</button>`).join('')}</div>
+          <button class="link" data-act="swapMove">${swapped ? '↺ Back to normal' : '⇅ Swap with session'}</button></div></div>
+          <button class="tick ${done.walk ? 'on' : ''}" data-act="tick" data-k="walk" aria-label="Done"></button></div>`;
+      }
       case 'ex':
         return tick('ex_' + t.ex, esc(t.title || exName(t.ex)), (t.sub ? esc(t.sub) + ' · ' : '') + 'tap for how-to',
           `data-act="howto" data-ex="${esc(t.ex)}"`, stop && t.kneeOffNote ? `<div class="note red" style="margin-top:2px">${esc(t.kneeOffNote)}</div>` : '');
@@ -285,7 +291,7 @@ function viewDay(k, d) {
   }).join('');
   html += `<div class="card">${rows}</div>`;
   if (k === today()) {
-    const t = addDays(k, 1), ts = P.sessions[sessionIdFor(t)], tl = locFor(sessionIdFor(t), t), tst = (planFor(t).timeline.find(x => x.kind === 'session') || {}).time;
+    const t = addDays(k, 1), ts = P.sessions[sessionIdFor(t)], tl = locFor(sessionIdFor(t), t), tst = '';
     html += `<button class="slimrow" data-act="day" data-n="1">Tomorrow <span class="sub">· ${esc(ts.name)}${tst ? ' · ' + esc(tst) : ''} · ${esc(tl ? (tl === 'home' ? 'Home' : 'Gym') : (ts.where || ''))}${planFor(t).fastDay ? ' · fast day' : ''}</span><span class="chev">›</span></button>`;
   }
   html += `<div class="lbl">Notes</div><textarea class="field" data-in="note" placeholder="Anything for the weekly check-in">${esc(d.notes || '')}</textarea>${saveBtn('today')}`;
@@ -300,7 +306,8 @@ function viewSession() {
     <div style="flex:1"><h1>${esc(s.name)}</h1><div class="sub">${esc(short(k))} · ${s.minutes} min</div></div>
     ${loc ? `<div class="seg"><button data-act="loc" data-val="home" class="${loc === 'home' ? 'on' : ''}">Home</button><button data-act="loc" data-val="gym" class="${loc === 'gym' ? 'on' : ''}">Gym</button></div>` : ''}</div>`;
   html += `<div id="restbox"></div>`;
-  if (stop && s.rewriteAfterSurgery) html += `<div class="alert"><b>Knee stop signal.</b> No lower-body work today.</div>`;
+  if (stop && s.legs) html += `<div class="alert"><b>Knee stop signal.</b> No leg session today.</div>`;
+  if (d.swapMove && s.morningNote) html += `<div class="alert warn">${esc(s.morningNote)}</div>`;
   html += guidelinesBox();
   if (P.library && P.library.items && P.library.items.length) html += `<button class="slimrow" data-act="library">Library <span class="sub">· approved swaps</span><span class="chev">›</span></button>`;
   const wk = weekOf(k);
@@ -308,10 +315,7 @@ function viewSession() {
   if (wkNote) html += `<div class="note" style="margin:-2px 2px 10px">${esc(wkNote)}</div>`;
 
   blocks.forEach((b, bi) => {
-    if (b.useBlock === 'plyo' && (stop || !plyoDue(k))) {
-      if (!stop) html += `<p class="note" style="margin:0 2px 10px">Physio plyos: rest day today (every 2nd day).</p>`;
-      return;
-    }
+    if (stop && b.skipOnKneeStop) { html += `<p class="note red" style="margin:0 2px 10px">${esc(b.name)}: skipped, knee stop signal.</p>`; return; }
     const logged = b.items.some(i => i.log);
     if (logged) {
       html += `<div class="lbl">${esc(b.name)} <span style="text-transform:none;letter-spacing:0;font-weight:400">· ${b.minutes} min</span></div>`;
@@ -347,7 +351,8 @@ function guidelinesBox() {
   return `<details class="slim"><summary>Guidelines</summary><div class="dd">${list(g.back)}${list(g.kneeRules)}</div></details>`;
 }
 
-const limitLine = id => { const l = (P.exercises[id] || {}).limit; return l ? `<div class="lim">${Object.values(l).map(esc).join(' ')}</div>` : ''; };
+const limitText = id => { const l = (P.exercises[id] || {}).limit; return !l ? '' : typeof l === 'string' ? l : Object.values(l).join(' '); };
+const limitLine = id => { const l = limitText(id); return l ? `<div class="lim">${esc(l)}</div>` : ''; };
 
 function exRow(item, ctx) {
   const key = item._key || item.ex;
@@ -371,10 +376,10 @@ function liftCard(k, d, item) {
   const ph = (String(it.target).match(/×\s*(\d+)/) || [])[1] || '';
   const n = it.sets || 3;
   const pain = d.pain && d.pain[slot];
-  const boxes = Array.from({ length: n }, (_, i) => `<input class="field" type="number" inputmode="numeric" data-in="set" data-slot="${esc(slot)}" data-i="${i}" value="${esc(sets[i] ?? '')}" placeholder="${esc(ph + unit)}" aria-label="Set ${i + 1}">`).join('');
+  const boxes = Array.from({ length: n }, (_, i) => `<input class="field" type="number" inputmode="numeric" data-in="set" data-slot="${esc(slot)}" data-i="${i}" data-rest="${it.rest || ''}" value="${esc(sets[i] ?? '')}" placeholder="${esc(ph + unit)}" aria-label="Set ${i + 1}">`).join('');
   const usesLoad = !!('load' in it || loads[it.ex] || (d.loads && d.loads[slot] != null));
   return `<div class="lift"><div class="head">${item.slot ? `<span class="slot">${esc(item.slot)}</span>` : ''}
-      <div style="flex:1;min-width:0"><div class="name">${esc(exName(it.ex))}</div><div class="sub">${esc(it.target)}</div>${it.note ? `<div class="note">${esc(it.note)}</div>` : ''}${limitLine(it.ex)}${ladderLine(it.ex)}</div>
+      <div style="flex:1;min-width:0"><div class="name">${esc(exName(it.ex))}</div><div class="sub">${esc(it.target)}${it.rest ? ` · rest ${it.rest} s` : ''}</div>${it.note ? `<div class="note">${esc(it.note)}</div>` : ''}${limitLine(it.ex)}${ladderLine(it.ex)}</div>
       <button class="info" data-act="howto" data-ex="${esc(it.ex)}" aria-label="How to">i</button></div>
     ${usesLoad ? `<div class="load">Load <input class="field" inputmode="decimal" data-in="load" data-slot="${esc(slot)}" data-ex="${esc(it.ex)}" value="${esc(load)}" placeholder="kg"> kg
       ${it.warmUpSets ? `<span>· Warm up ${esc(it.warmUpSets)}</span>` : ''}</div>` : ''}
@@ -387,23 +392,18 @@ function liftCard(k, d, item) {
 
 /* ----- How-to ----- */
 function viewHowTo(id) {
-  const h = H.exercises[id] || { steps: [], watchFor: [] }, e = P.exercises[id] || {};
+  const h = H.exercises[id] || {}, lim = limitText(id);
   let html = `<div class="ov-top"><button class="back" data-act="back" aria-label="Back">‹</button><h1>${esc(exName(id))}</h1></div>`;
-  if (h.photos) html += `<div class="photos"><img src="photos/${encodeURIComponent(h.photos)}__0.jpg" alt="Start position" loading="lazy"><img src="photos/${encodeURIComponent(h.photos)}__1.jpg" alt="End position" loading="lazy"></div>${h.photoNote ? `<p class="note" style="margin:0 0 10px">${esc(h.photoNote)}</p>` : ''}`;
-  if (e.cue || e.limit) html += `<div class="card">${e.cue ? `<div>${esc(e.cue)}</div>` : ''}${e.limit ? Object.values(e.limit).map(l => `<div class="limit">${esc(l)}</div>`).join('') : ''}</div>`;
-  if (e.ladder) html += ladderCard(id);
-  if (h.steps.length) html += `<div class="card"><ol class="steps">${h.steps.map(([t, x]) => `<li><b>${esc(t)}</b>${esc(x)}</li>`).join('')}</ol></div>`;
-  if (h.watchFor && h.watchFor.length) html += `<div class="lbl">Watch for</div><div class="card"><ul class="plain" style="margin:0">${h.watchFor.map(w => `<li>${esc(w)}</li>`).join('')}</ul></div>`;
-  if (h.demo) html += `<div class="lbl">Demo</div><a class="btn ghost" href="${esc(h.demo.url)}" target="_blank" rel="noopener">Open the reel on Instagram ↗</a><p class="note">${esc(h.demo.label)}</p>`;
-  if (h.video) {
-    const top = S.stack[S.stack.length - 1];
-    html += `<div class="lbl">Video</div>`;
-    html += top.video
-      ? `<iframe class="video" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(h.video.id)}?rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="${esc(h.video.title)}"></iframe>`
-      : `<button class="btn ghost" data-act="video">▶ Watch the video</button>`;
-    html += `<p class="note">${esc(h.video.title)} · ${esc(h.video.channel)}${h.video.note ? '<br>' + esc(h.video.note) : ''}</p>`;
-  }
-  if (e.goal) html += `<p class="note mt">Progress: ${esc(e.goal)}</p>`;
+  if (h.img && h.img.length) {
+    html += `<div class="photos n${h.img.length} ${h.kind === 'diagram' ? 'dia' : ''}">${h.img.map(([f, cap]) => `<figure><img src="photos/${encodeURIComponent(f)}" alt="${esc(cap)}" loading="lazy"><figcaption>${esc(cap)}</figcaption></figure>`).join('')}</div>`;
+    if (h.imgNote) html += `<p class="note" style="margin:0 0 10px">${esc(h.imgNote)}</p>`;
+    if (h.kind === 'diagram') html += `<p class="note" style="margin:0 0 10px">Simple diagram, not a photo.</p>`;
+  } else html += `<p class="note" style="margin:0 0 10px">No picture for this one yet.</p>`;
+  const b = h.b || [], lbl = ['Set-up', 'Move', 'Watch out'];
+  if (b.length) html += `<div class="card b3">${b.map((x, n) => `<div><b>${lbl[n] || ''}</b>${esc(x)}</div>`).join('')}</div>`;
+  if (h.seq) html += `<div class="card"><ol class="plain" style="margin:0">${h.seq.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`;
+  if (lim) html += `<div class="card"><div class="limit" style="margin:0">${esc(lim)}</div></div>`;
+  if (h.demo) html += `<a class="link" href="${esc(h.demo.url)}" target="_blank" rel="noopener">${esc(h.demo.label)} ↗</a>`;
   return html;
 }
 
@@ -511,10 +511,10 @@ function viewBody() {
   const list = items => `<ul class="plain">${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`;
   html += `<details class="stop"><summary>Stop and get seen if</summary><div class="dd" style="color:var(--text)">${list(g.kneeStop.items)}<p class="note">${esc(g.kneeStop.note)}</p></div></details>`;
   html += `<details><summary>Knee rules</summary><div class="dd">${list(g.kneeRules.items)}</div></details>`;
-  const st = runStage(), fq = plyoFreq();
-  html += `<details><summary>Physio plyos + run</summary><div class="dd">
-    <div class="row"><div class="grow">Plyos</div><div class="seg">${P.blocks.plyo.frequencyOptions.map(o => `<button data-act="plyoFreq" data-val="${esc(o)}" class="${fq === o ? 'on' : ''}">${o === 'daily' ? 'Daily' : 'Every 2nd day'}</button>`).join('')}</div></div>
-    <div class="row"><div class="grow">Run stage</div><div class="seg">${Object.keys(P.run.stages).map(s => `<button data-act="runStage" data-val="${s}" class="${st === s ? 'on' : ''}">${s}</button>`).join('')}</div></div>
+  const st = runStage();
+  html += `<details><summary>Hops + jogs</summary><div class="dd">
+    <p class="note" style="margin-top:0">Hops on Wednesday and Saturday, jogs on Wednesday and Sunday, inside those sessions.</p>
+    <div class="row"><div class="grow">Jog stage</div><div class="seg">${Object.keys(P.run.stages).map(s => `<button data-act="runStage" data-val="${s}" class="${st === s ? 'on' : ''}">${s}</button>`).join('')}</div></div>
     <p class="note"><b>Stage ${st}:</b> ${esc(P.run.stages[st].session)}. ${esc(P.run.note)}</p>
     <p class="note">Move on when: ${esc(P.run.stages[st].moveOn)}</p>
     <p class="note">${esc(P.run.nextMorningRule)}</p></div></details>`;
@@ -614,7 +614,7 @@ function viewSheet() {
 }
 
 function threeHardWarning(k) {
-  const hard = kk => { const d = day(kk); const s = P.sessions[d.session || planFor(kk).session]; return s && s.hard; };
+  const hard = kk => { const s = P.sessions[sessionIdFor(kk)]; return s && s.hard; };
   if (!P.sessionEnd.warnIfThreeHardDaysInARow) return '';
   if (hard(addDays(k, -1)) && hard(addDays(k, -2))) return 'The last two days were hard sessions. A third hard day in a row isn\'t in the plan; pick an easier one if you can.';
   return '';
@@ -623,12 +623,12 @@ function threeHardWarning(k) {
 /* ----- Export ----- */
 function exportText() {
   const end = today(), start = addDays(end, -6);
-  const lines = [`Training log ${short(start)} – ${short(end)} (${blockOver(end) ? `block ${P.block.number} finished, week ${weekOf(end)} since its start` : `block ${P.block.number}, week ${weekOf(end)}`})`,
-    `Settings: plyos ${plyoFreq()}, run stage ${runStage()}, ${protein()} week${Object.entries(P.exercises).filter(([, e]) => e.ladder).map(([id, e]) => `, ${e.name.toLowerCase()} rung ${rungOf(id)}`).join('')}`, ''];
+  const lines = [`Training log ${short(start)} – ${short(end)} (${blockOver(end) ? `block ${P.block.number} finished, week ${weekOf(end)} since its start` : weekOf(end) < 1 ? `week before block ${P.block.number}` : `block ${P.block.number}, week ${weekOf(end)}`})`,
+    `Settings: jog stage ${runStage()}, ${protein()} week`, ''];
   for (let i = 0; i < 7; i++) {
     const k = addDays(start, i), d = day(k), plan = planFor(k), sid = sessionIdFor(k), s = P.sessions[sid], loc = locFor(sid, k);
     const has = Object.keys(d).length > 0;
-    lines.push(`${short(k)} · ${s.name}${loc ? ' (' + loc + ')' : ''}${d.session && d.session !== plan.session ? ' [changed from ' + P.sessions[plan.session].name + ']' : ''}${plan.fastDay ? ' · fast day' : ''}`);
+    lines.push(`${short(k)} · ${s.name}${loc ? ' (' + loc + ')' : ''}${sid !== plan.session ? ' [changed from ' + P.sessions[plan.session].name + ']' : ''}${d.swapMove ? ' [session in the morning]' : ''}${plan.fastDay ? ' · fast day' : ''}`);
     if (!has) { lines.push('  Nothing logged', ''); continue; }
     const c = d.check;
     if (c) {
@@ -663,9 +663,7 @@ function exportText() {
     if (dn.creatine) bits.push('creatine');
     plan.timeline.filter(t => t.kind === 'ex' && dn['ex_' + t.ex]).forEach(t => bits.push((t.title || exName(t.ex)).toLowerCase()));
     if (dn.back) bits.push('back routine');
-    if (dn.plyo) bits.push('plyos');
-    if (dn.run) bits.push('run');
-    if (dn.walk) bits.push('walk');
+    if (dn.walk) bits.push(moveKind(d) + (d.swapMove ? ' (afternoon)' : ''));
     lines.push('  ' + bits.join(' · '));
     if (d.foodExtra) lines.push('  Other food: ' + d.foodExtra.replace(/\s+/g, ' '));
     if (d.notes) lines.push('  Notes: ' + d.notes.replace(/\s+/g, ' '));
@@ -682,7 +680,7 @@ async function copyText(text) {
 }
 
 /* ---------- rest timer ---------- */
-function startRest() { S.rest = Date.now() + REST_SECONDS * 1000; paintRest(); }
+function startRest(sec) { S.rest = Date.now() + (sec || REST_SECONDS) * 1000; paintRest(); }
 function paintRest() {
   const box = document.getElementById('restbox');
   if (!box) return;
@@ -784,7 +782,8 @@ const ACT = {
   stopRest() { S.rest = null; S.restBuzzed = false; paintRest(); },
   water(t) { upd(S.date, d => { d.water = Math.max(0, (d.water || 0) + +t.dataset.n); }); markDirty('food'); render(); },
   protein() { const s = settings(); s.protein = protein() === 'beef' ? 'chicken' : 'beef'; s.proteinSince = P.food.protein.since; LS.set('settings', s); render(); },
-  plyoFreq(t) { setSetting('plyoFreq', t.dataset.val); render(); },
+  move(t) { const v = t.dataset.val; upd(S.date, d => { d.move = v; }); setSetting('move', v); markDirty('today'); render(); },
+  swapMove() { upd(S.date, d => { d.swapMove = !d.swapMove; }); render(); },
   runStage(t) { setSetting('runStage', t.dataset.val); render(); },
   theme(t) { setSetting('theme', t.dataset.val); applyTheme(); render(); },
   async update() {
@@ -843,7 +842,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.dataset.in === 'set' && t.value !== '') { S.restBuzzed = false; startRest(); }
+  if (t.dataset.in === 'set' && t.value !== '') { S.restBuzzed = false; startRest(+t.dataset.rest); }
 });
 
 /* ---------- start ---------- */
@@ -855,11 +854,16 @@ async function boot() {
     $('#view').innerHTML = '<div class="alert">Couldn\'t load the program. Check your connection and reopen the app.</div>';
     return;
   }
+  // One-off tidy for the new program (data 12): old starting weights and home/gym picks no longer apply.
+  const st0 = settings();
+  if ((st0.dataSeen || 0) < 12) { if (st0.loads) { delete st0.loads.legPress; delete st0.loads.trapBarDeadlift; } delete st0.loc; delete st0.rungs; st0.dataSeen = 12; LS.set('settings', st0); }
   applyTheme();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   // roll the date over if the app stays open past midnight
   document.addEventListener('visibilitychange', () => { if (!document.hidden && S.date < today() && !S.stack.length) { S.date = today(); render(); } });
   render();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => { });
+  // Save every exercise picture on the phone in the background, so they show at the gym without signal.
+  setTimeout(() => { if (navigator.onLine === false) return; Object.values(H.exercises).forEach(e => (e.img || []).forEach(([f]) => fetch('photos/' + encodeURIComponent(f)).catch(() => { }))); }, 5000);
 }
 boot();
