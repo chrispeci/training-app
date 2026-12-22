@@ -1,17 +1,17 @@
 """The real upgrade: a phone running an older published build (with its offline copy, pictures and log) meets the current build.
-From build 28 (what was live before build 29) and build 27: the offline helper, sw.js, is the same file, so nothing new installs.
+From build 29 (what was live before build 30) and build 28: the offline helper, sw.js, is the same file, so nothing new installs.
 From build 24 (the last one before the offline copy was reworked): its helper is replaced.
-Build 29 swapped the library photos for full-size files under new names, so the phone has to fetch those once, keep the stills it
-already had, and drop the old small copies.
-    python3 tests/test_upgrade.py        # all four once
-    python3 tests/test_upgrade.py 5      # the two build 28 runs five times over (the stall this guards against came and went)"""
+Build 29 swapped the library photos for full-size files under new names, so a phone coming from build 28 or older has to fetch
+those once, keep the stills it already had, and drop the old small copies.
+    python3 tests/test_upgrade.py        # all five once
+    python3 tests/test_upgrade.py 5      # the two build 29 runs five times over (the stall this guards against came and went)"""
 import os
 HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.dirname(HERE); OUT=os.path.join(HERE,'out'); os.makedirs(OUT,exist_ok=True)
 import shutil, re, sys, os, subprocess, datetime, threading, time
 from hunt_lib import *
 NEW=ROOT
 STATE="Promise.all([navigator.serviceWorker.getRegistration().then(r=>r?[r.installing&&'installing',r.waiting&&'waiting',r.active&&('active:'+r.active.state)].filter(Boolean).join(' + '):'none'), caches.keys()]).then(x=>x[0]+' | '+x[1].sort().join(','))"
-def run(label, port, how, commit='c432d08', old=28, res=None):
+def run(label, port, how, commit='72ec2d4', old=29, res=None):
     tmp=f'/tmp/upg_{port}'; shutil.rmtree(tmp,ignore_errors=True); os.makedirs(tmp)
     subprocess.run(f'cd {NEW} && git archive {commit} | tar -x -C {tmp}',shell=True,check=True)      # the old build, as it was published
     same_helper=subprocess.run(f'cd {NEW} && git diff --quiet {commit} -- sw.js',shell=True).returncode==0
@@ -99,12 +99,12 @@ if __name__=='__main__':
     r=[]
     if n:
         for i in range(n):
-            r.append(guarded(f'build 28 phone, Update button pressed (run {i+1})', 8880+2*i, 'button'))
-            r.append(guarded(f'build 28 phone, app simply reopened (run {i+1})', 8881+2*i, 'reopen'))
+            r.append(guarded(f'build 29 phone, Update button pressed (run {i+1})', 8880+2*i, 'button'))
+            r.append(guarded(f'build 29 phone, app simply reopened (run {i+1})', 8881+2*i, 'reopen'))
     else:
-        r=[guarded('build 28 phone, app simply reopened', 8873, 'reopen'),
-           guarded('build 28 phone, Update button pressed', 8874, 'button'),
-           guarded('build 27 phone, Update button pressed', 8875, 'button', '706358a', 27),
+        r=[guarded('build 29 phone, app simply reopened', 8873, 'reopen'),
+           guarded('build 29 phone, Update button pressed', 8874, 'button'),
+           guarded('build 28 phone, Update button pressed', 8875, 'button', 'c432d08', 28),
            guarded('build 24 phone, app simply reopened', 8871, 'reopen', '4009aaf', 24),
            guarded('build 24 phone, Update button pressed', 8872, 'button', '4009aaf', 24)]
     print('ALL OK' if all(r) else 'SOME FAILED'); sys.stdout.flush()

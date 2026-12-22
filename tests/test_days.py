@@ -60,9 +60,9 @@ if group('lock'):
         w=a.ev(WRITERS,'#overlay'); f=a.ev(FIELDS,'#overlay')
         ok(f'{k}: session has nothing to press or type that changes the day', w==[] and f==[] and 'view only' in o and 'Finish session' not in o and 'How was it' not in o, (w,f))
         if pg.locator('#overlay .lift [data-act=howto]').count():
-            pg.locator('#overlay [data-act=howto]').first.tap(); pg.wait_for_timeout(60); ok(f'{k}: how-to still opens from a view-only session', a.ev("S.stack.length")==2); pg.locator('#overlay [data-act=back]').tap(); pg.wait_for_timeout(250)
+            pg.locator('#overlay [data-act=howto]').first.tap(); pg.wait_for_timeout(60); ok(f'{k}: how-to still opens from a view-only session', a.ev("S.stack.length")==2); pg.locator('#overlay [data-act=back]').tap(); pg.wait_for_timeout(450)
         if k=='2026-12-26': a.shot('v_future_session')
-        pg.locator('#overlay [data-act=back]').tap(); pg.wait_for_timeout(250)
+        pg.locator('#overlay [data-act=back]').tap(); pg.wait_for_timeout(450)
         pg.locator('#tabs [data-v=food]').tap(); pg.wait_for_timeout(40); ft=a.text()
         w=a.ev(WRITERS,'#view'); f=a.ev(FIELDS,'#view')
         ok(f'{k}: Food has nothing to press or type that changes the day', w==[] and f==[] and 'View only' in ft and pg.locator('#view [data-act=saveSec]').count()==0, (w,f))
@@ -79,10 +79,10 @@ if group('lock'):
     # the same fake presses on TODAY do save, so the checks above prove the lock and not a broken test
     pg.locator('[data-act=openSession]').tap(); pg.wait_for_selector('#overlay.on'); a.ev(FORCE,False); pg.wait_for_timeout(100); d=json.loads(a.ev("localStorage.getItem('day:%s')"%TODAY))
     ok('the same presses on today are saved (the lock is by date)', d.get('forced') and d.get('notes')=='typed on a locked day' and d.get('water')==500 and d.get('move')=='ride' and d.get('done',{}).get('water') and d.get('sets',{}).get('1A')==['9'] and d.get('pain',{}).get('1A')=='amber' and d.get('swapMove') and d.get('end',{}).get('soreness')==3, d)
-    pg.locator('#overlay [data-act=back]').tap(); pg.wait_for_timeout(300)
+    pg.locator('#overlay [data-act=back]').tap(); pg.wait_for_timeout(450)
     # yesterday can still be filled in after the fact
     a.ev("()=>{S.stack=[]; S.sheet=null; S.rest=null; S.date='2026-12-21'; render();}"); pg.wait_for_timeout(40)
-    ok('a past day is not view-only', 'View only' not in a.text() and pg.locator('[data-act=saveCheck]').count()==1)
+    ok('a past day is not view-only, and shows its list without making up a morning check', 'View only' not in a.text() and pg.locator('[data-act=editCheck]').count()==1 and pg.locator('#view .tick:not([disabled])').count()>3 and 'check' not in json.loads(a.ev("localStorage.getItem('day:2026-12-21')") or '{}'), a.text()[:120])
     done(a)
     # light theme and a small phone: the view-only screens read properly
     a=App(seed=dict(seedd,settings=json.dumps({'theme':'light'})),port=8922,w=320); a.ev("()=>{S.date='2026-12-24'; render();}"); a.shot('v_future_light_320')
@@ -145,14 +145,14 @@ if group('reload'):
     ok('...with the same dropdown open and the number still there', pg.locator('#overlay details[open] summary',has_text='Warm-up').count()==1 and pg.locator('input[data-in=set][data-slot="2A"][data-i="0"]').input_value()=='8')
     ok('...and the rest timer still running', pg.locator('.rest').count()==1 and 'Rest' in a.text('#restbox'), a.text('#restbox') if pg.locator('#restbox').count() else '')
     a.shot('v_after_reload',full=False)
-    pg.locator('#overlay [data-act=back]').tap(); pg.wait_for_timeout(300)
+    pg.locator('#overlay [data-act=back]').tap(); pg.wait_for_timeout(450)
     ok('Back closes it and stays in the app', state(a)=='|', state(a))
     pg.reload(); pg.wait_for_selector('#view h1'); pg.wait_for_timeout(150); ok('a reload from Today opens on Today', state(a)=='|', state(a))
     # with a how-to open on top: the session comes back, at its own place
     pg.locator('[data-act=openSession]').tap(); pg.wait_for_selector('#overlay.on'); a.ev("document.querySelector('#overlay').scrollTop=500"); pg.wait_for_timeout(40)
     pg.locator('#overlay .lift [data-act=howto]').nth(2).evaluate('e=>e.click()'); pg.wait_for_timeout(100); pg.reload(); pg.wait_for_selector('#view h1'); pg.wait_for_timeout(200)
     ok('reload with a how-to open: back in the session where it was', state(a)=='session|' and abs(a.ev("document.querySelector('#overlay').scrollTop")-500)<70, (state(a), a.ev("document.querySelector('#overlay').scrollTop")))
-    pg.locator('#overlay [data-act=back]').tap(); pg.wait_for_timeout(300); pg.wait_for_timeout(700); a.ev('back()'); pg.wait_for_timeout(300); ok('...and Back never leaves the app', state(a)=='|', state(a))
+    pg.locator('#overlay [data-act=back]').tap(); pg.wait_for_timeout(450); pg.wait_for_timeout(700); a.ev('back()'); pg.wait_for_timeout(450); ok('...and Back never leaves the app', state(a)=='|', state(a))
     # worst case on some phone: pressing Back makes the page load again instead of just closing the screen. It must not land back in the session.
     pg.locator('[data-act=openSession]').tap(); pg.wait_for_selector('#overlay.on'); a.ev("()=>{ leaving=true; }"); pg.reload(); pg.wait_for_selector('#view h1'); pg.wait_for_timeout(150)
     ok('if Back ever reloads the page, it opens on Today (no loop back into the session)', state(a)=='|' and a.ev("localStorage.getItem('ui')")==None, state(a))
@@ -167,7 +167,7 @@ if group('reload'):
     saved=a.ev("localStorage.getItem('ui')"); p2=a.ctx.new_page(); pg.close(); a.pg=p2; p2.on('pageerror',lambda e: a.errs.append('pageerror:'+str(e)))
     p2.clock.install(time='2026-12-22T16:40:00+11:00'); p2.goto(a.url); p2.wait_for_selector('#view h1'); p2.wait_for_timeout(200)
     ok('reopened from the home screen 30 min later: session open where it was', saved and state(a)=='session|' and abs(a.ev("document.querySelector('#overlay').scrollTop")-400)<2, (state(a),saved))
-    p2.locator('#overlay [data-act=back]').tap(); p2.wait_for_timeout(300); ok('...Back closes it and stays in the app', state(a)=='|', state(a)); done(a)
+    p2.locator('#overlay [data-act=back]').tap(); p2.wait_for_timeout(450); ok('...Back closes it and stays in the app', state(a)=='|', state(a)); done(a)
     # too old, or a different day: opens on Today as normal
     for label,when in (('three hours later','2026-12-22T19:30:00+11:00'),('the next morning','2026-12-23T06:05:00+11:00')):
         a=fresh(8930); pg=a.pg

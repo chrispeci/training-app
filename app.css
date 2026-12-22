@@ -13,8 +13,8 @@
   --bg:#F3F5F9; --card:#FFFFFF; --line:#DCE1E9; --line2:#E7EBF1; --field:#F3F5F9;
   --edge:#BFC6D1; --edge2:#8B95A3; --text:#0D121C; --text2:#252C39; --text3:#3A4352;
   --muted:#586273; --faint:#626C7B; --acc:#1D5FE0; --acc-hi:#1548B5; --on-acc:#FFFFFF;
-  --acc-bg:#E8F0FF; --warn:#B97A00; --bad:#C2362B; --bad-line:#EFC2BC; --bad-bg:#FDF1EF;
-  --bar:#FFFFFF; --ok:#2E9E62; --stop:#D9432F;
+  --acc-bg:#E8F0FF; --warn:#946100; --bad:#C2362B; --bad-line:#EFC2BC; --bad-bg:#FDF1EF;
+  --bar:#FFFFFF; --ok:#1F7A4A; --stop:#C7372A;
   --yes:#45B37A; --no:#E4756A; --on-mark:#FFFFFF;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -33,14 +33,17 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 [data-act] { cursor: pointer; }  /* iPhones only send taps to things that look tappable */
 /* Small controls get an invisible bigger area to tap, about 40 to 44 px, so a thumb doesn't have to be exact.
    (Tick boxes were 26 px, the "i" buttons 28 px and "Edit" 24 by 19 px.) Sized so no two areas reach into each other. */
-.tick, .info, .link, button.chip, .arrow, .back, .seg button { position: relative; }
-.tick::before, .info::after, .link::after, button.chip::after, .arrow::after, .back::after, .seg button::after { content: ""; position: absolute; }
+.tick, .info, .link, button.chip, .arrow, .back, .seg button, .pain, .btn.sm { position: relative; }
+.tick::before, .info::after, .link::after, button.chip::after, .arrow::after, .back::after, .seg button::after, .pain::after, .btn.sm::after { content: ""; position: absolute; }
 .tick::before { inset: -9px; }
 .info::after { inset: -8px; }
-.link::after { inset: -8px -10px; }
-button.chip::after { inset: -6px -3px; }
+.link::after { inset: -12px -10px; }
+button.chip::after { inset: -9px -3px -7px; }
+#view > .sub > .link::after { inset: -2px -10px -21px; }   /* Edit, right under the chips: its area reaches down (a thumb lands low), not up into theirs */
+.moverow .link::after { inset: -12px -10px -11px; }   /* Swap with session, which wraps under Walk / Ride on most phones: meets their area halfway */
 .arrow::after, .back::after { inset: -4px; }
-.seg button::after { inset: -4px 0; }
+.seg button::after { inset: -6px 0; }
+.pain::after, .btn.sm::after { inset: -3px 0; }
 h1, h2, .num { font-family: var(--fh); }
 #view, .ov-body { max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 96px); }
 
@@ -60,7 +63,7 @@ body.ov-open #tabs { display: none; }
 .top h1 { font-size: 26px; line-height: 1.1; margin: 0; flex: 1; letter-spacing: -.01em; }
 .sub { color: var(--muted); font-size: 13px; }
 .arrow { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); display: grid; place-items: center; color: var(--text3); font-size: 18px; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; row-gap: 16px; margin: -4px 0 14px; }   /* row-gap: when the chips wrap, the tap areas of the two rows must not reach into each other */
 .chip { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--line); color: var(--text3); }
 .chip.acc { background: var(--acc-bg); border-color: transparent; color: var(--acc-hi); }
 [data-theme="light"] .chip.acc { color: var(--acc); }
@@ -87,21 +90,28 @@ input.small { width: 92px; text-align: right; }
 input[type=time].small { width: auto; min-width: 128px; }   /* fits the whole time whatever the phone's clock style; 92px cut it off ("06:0") */
 .field:disabled { opacity: .45; }
 textarea.field { min-height: 84px; resize: vertical; }
+textarea.field[data-in=note] { resize: none; overflow-y: auto; }   /* grows with its text (growNote in app.js) */
 .seg { display: inline-flex; background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 2px; }
-.seg button { padding: 6px 13px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.seg button { padding: 6px 13px; min-width: 40px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .seg button.on { background: var(--acc); color: var(--on-acc); }
 .seg.danger button.on[data-val="true"] { background: var(--stop); color: #fff; }
 .btn { display: block; width: 100%; padding: 13px; border-radius: 12px; background: var(--acc); color: var(--on-acc); font-weight: 700; text-align: center; }
 .btn.ghost { background: transparent; border: 1px solid var(--edge); color: var(--text); }
 .btn.saved { background: transparent; border: 1px solid var(--ok); color: var(--ok); }
 .btn.sm { display: inline-block; width: auto; padding: 8px 14px; font-size: 14px; border-radius: 10px; }
-input[type=range] { width: 100%; accent-color: var(--acc); }
+input[type=range] { width: 100%; height: 40px; margin: -4px 0; accent-color: var(--acc); }   /* a thumb-sized strip to grab (it was 16 px tall) */
 .pain-val { font-family: var(--fh); font-weight: 700; font-size: 20px; min-width: 28px; text-align: right; }
 .pain-val.amber { color: var(--warn); } .pain-val.red { color: var(--stop); }
 
 /* timeline */
 .tl { display: flex; gap: 12px; align-items: center; padding: 11px 0; border-top: 1px solid var(--line2); }
 .tl:first-child { border-top: 0; }
+/* What opens under a row (a meal's portions, the "what did you have" line) sits below the row, lined up with its name,
+   so the row keeps its height and its box stays put. */
+.tlx { padding: 0 0 11px 56px; margin-top: -3px; }
+.tlx .field.had { margin-top: 0; }
+.tlx .meal .items { margin-top: 2px; }
+.tlx .field.had + .meal .items { margin-top: 8px; }
 .tl .t { width: 44px; font-size: 13px; color: var(--faint); font-variant-numeric: tabular-nums; flex: none; }
 .tl .grow { flex: 1; min-width: 0; }
 .tl .name { font-weight: 600; }
@@ -118,7 +128,7 @@ input[type=range] { width: 100%; accent-color: var(--acc); }
 .tick.no { background: var(--no); border-color: var(--no); }
 .tick[disabled], .pain[disabled], .swap[disabled], .seg button[disabled] { opacity: .3; }
 .tl.missed .name, .meal.missed h2 { color: var(--muted); }
-.meal.missed .items { opacity: .45; }
+.meal.missed .items { opacity: .6; }
 .field.had { margin-top: 8px; padding: 8px 11px; }
 .sess { background: var(--acc-bg); border-radius: 14px; padding: 14px; margin: 4px 0; }
 .sess .name { font-size: 17px; font-family: var(--fh); }
@@ -134,7 +144,7 @@ summary::after { content: ""; width: 8px; height: 8px; border-right: 2px solid v
 details[open] > summary::after { transform: rotate(-135deg); }
 summary .sub { font-weight: 400; }
 .dd { padding: 0 14px 12px; }
-details.slim summary { padding: 9px 14px; font-size: 14px; }
+details.slim summary { padding: 10px 14px; font-size: 14px; }
 ul.plain { margin: 4px 0 8px; padding-left: 18px; color: var(--text2); }
 ul.plain li { margin: 3px 0; }
 ol.plain { margin: 4px 0 8px; padding-left: 22px; color: var(--text2); }
@@ -160,11 +170,11 @@ details.stop summary { color: var(--stop); }
 .sets.wl { align-items: flex-end; }
 .sets .rl { display: flex; flex-direction: column; gap: 6px; width: 28px; flex: none; font-size: 12px; color: var(--muted); }
 .sets .rl span { display: flex; align-items: center; height: 46px; }
-.sets .rl span:first-child { height: 38px; }
+.sets .rl span:first-child { height: 40px; }
 .sets .sc { display: flex; flex-direction: column; gap: 6px; }
-.sets input.kg { height: 38px; font: 600 16px var(--fh); color: var(--text2); border-color: var(--line); background: var(--field); }
+.sets input.kg { height: 40px; font: 600 16px var(--fh); color: var(--text2); border-color: var(--line); background: var(--field); }
 .sets input.kg:focus { border-color: var(--acc); }
-.pain { margin-left: auto; padding: 8px 11px; border-radius: 10px; border: 1px dashed var(--edge2); font-size: 13px; font-weight: 600; color: var(--muted); }
+.pain { margin-left: auto; padding: 8px 11px; min-width: 86px; text-align: center; white-space: nowrap; border-radius: 10px; border: 1px dashed var(--edge2); font-size: 13px; font-weight: 600; color: var(--muted); }   /* one width for all three labels: it used to widen when tapped and drop to the next row on narrow phones */
 .pain.amber { border: 1px solid var(--warn); color: var(--warn); }
 .pain.red { border: 1px solid var(--stop); color: var(--stop); }
 .swap { font-size: 13px; color: var(--acc); font-weight: 600; margin-top: 8px; display: inline-block; }
@@ -181,7 +191,7 @@ details.stop summary { color: var(--stop); }
 #restbox { position: sticky; top: calc(env(safe-area-inset-top) + 6px); z-index: 2; }
 .rest { display: flex; align-items: center; gap: 10px; background: var(--acc); color: var(--on-acc); border-radius: 12px; padding: 10px 14px; margin-bottom: 10px; font-weight: 700; }
 .rest .num { font-size: 20px; }
-.rest button { margin-left: auto; font-weight: 700; color: var(--on-acc); opacity: .85; }
+.rest button { margin: -10px -14px -10px auto; padding: 14px; font-weight: 700; color: var(--on-acc); opacity: .85; }   /* the whole end of the bar is the button, not just the word */
 .rest.over { background: var(--ok); }
 
 /* how-to */
@@ -198,7 +208,7 @@ details.stop summary { color: var(--stop); }
 .b3 > div:first-child { border-top: 0; padding-top: 0; }
 .b3 > div:last-child { padding-bottom: 0; }
 .b3 b { display: block; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
-.moverow { display: flex; align-items: center; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
+.moverow { display: flex; align-items: center; gap: 12px; row-gap: 18px; margin-top: 8px; flex-wrap: wrap; }
 .steps { counter-reset: s; margin: 0; padding: 0; list-style: none; }
 .steps li { position: relative; padding: 9px 0 9px 38px; border-top: 1px solid var(--line2); }
 .steps li:first-child { border-top: 0; }
@@ -214,7 +224,7 @@ details.stop summary { color: var(--stop); }
 #viewer, #viewer * { touch-action: none; }
 body.pv-open { overflow: hidden; }
 .pv-stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-#pvImg { max-width: 100%; max-height: 100%; width: auto; height: auto; transform-origin: 50% 50%; will-change: transform; pointer-events: none; -webkit-user-drag: none; -webkit-touch-callout: none; }
+#pvImg { max-width: 100%; max-height: 100%; width: auto; height: auto; flex: none; transform-origin: 50% 50%; will-change: transform; pointer-events: none; -webkit-user-drag: none; -webkit-touch-callout: none; }
 .pv-x { position: absolute; top: calc(env(safe-area-inset-top) + 10px); right: 12px; width: 42px; height: 42px; border-radius: 50%; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.28); color: #fff; font-size: 26px; line-height: 1; display: grid; place-items: center; }
 .pv-nav { position: absolute; top: 50%; margin-top: -30px; width: 40px; height: 60px; border-radius: 10px; background: rgba(0,0,0,.4); color: #fff; font-size: 30px; line-height: 1; place-items: center; }
 .pv-prev { left: 6px; } .pv-next { right: 6px; }
@@ -233,7 +243,6 @@ body.pv-open { overflow: hidden; }
 body.sheet-open { overflow: hidden; }
 #sheet .panel { position: absolute; left: 0; right: 0; bottom: 0; max-height: 86vh; overflow-y: auto; background: var(--card);
   border-radius: 18px 18px 0 0; padding: 10px 16px calc(env(safe-area-inset-bottom) + 18px); max-width: 560px; margin: 0 auto; overscroll-behavior: contain; }
-#sheet .grab { width: 40px; height: 4px; border-radius: 4px; background: var(--edge); margin: 0 auto 12px; }
 #sheet h2 { font-size: 19px; margin: 0 0 4px; }
 .pick { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 12px; border-radius: 12px; border: 1px solid var(--line); margin-top: 8px; }
 .pick.on { border-color: var(--acc); background: var(--acc-bg); }
@@ -277,7 +286,7 @@ table.rec td:nth-child(2), table.rec thead th:nth-child(2) { color: var(--text);
 .dots i { flex: 1; height: 10px; border-radius: 3px; background: var(--line); }
 .dots i.ok { background: var(--ok); } .dots i.bad { background: var(--stop); }
 
-#toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 80px); transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 9px 16px; border-radius: 10px; font-weight: 600; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 30; }
+#toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 80px); transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 9px 16px; border-radius: 10px; font-weight: 600; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 30; width: max-content; max-width: calc(100vw - 32px); text-align: center; }
 #toast.on { opacity: 1; }
 .muted { color: var(--muted); } .amber { color: var(--warn); } .red { color: var(--stop); } .okc { color: var(--ok); }
 .right { text-align: right; } .mt { margin-top: 12px; }

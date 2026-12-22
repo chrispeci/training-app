@@ -14,7 +14,7 @@ def setbox(pg, slot, i): return pg.locator(f'input[data-in=set][data-slot="{slot
 def enter(pg, slot, i, val):
     b=setbox(pg,slot,i); b.scroll_into_view_if_needed(); b.tap(); pg.keyboard.type(str(val)); b.evaluate('e=>e.blur()')
 def open_session(pg): pg.locator('[data-act=openSession]').first.tap(); pg.wait_for_selector('#overlay.on')
-def go_back(pg): pg.locator('#overlay [data-act=back]').first.tap(); pg.wait_for_timeout(250)
+def go_back(pg): pg.locator('#overlay [data-act=back]').first.tap(); pg.wait_for_timeout(450)
 def day(a,k='2026-12-22'): return json.loads(a.ev(f"localStorage.getItem('day:{k}')") or '{}')
 def block(ex, start):
     """One day's lines from the export."""
@@ -28,7 +28,7 @@ if group('tap'):
     bar=pg.locator('#tabs').bounding_box()
     res=[]
     for off in (10,6,3,2):
-        row=pg.locator('[data-act=meal][data-m=dessert]'); bb=row.bounding_box()
+        row=pg.locator('.tl .grow[data-act=meal][data-m=dessert]'); bb=row.bounding_box()
         # put the dessert row right against the top of the tab bar
         pg.evaluate("([y,t])=>scrollBy(0, y - t)", [bb['y']+bb['height']-2, bar['y']]); pg.wait_for_timeout(60)
         bb=row.bounding_box(); y=bar['y']-off
@@ -58,7 +58,7 @@ if group('check'):
 if group('session'):
     a=App(seed=seed(),port=8803,flow=True); pg=a.pg
     open_session(pg)
-    ph=setbox(pg,'handstandWall',0).get_attribute('placeholder'); ok('handstand box hint reads 30s', ph=='30s', ph)
+    ph=setbox(pg,'handstandWall',0).get_attribute('placeholder'); ok('handstand box hint reads 30 s', ph=='30 s', ph)
     ok('empty Load box has no second "kg"', pg.locator('input[data-in=load]').first.get_attribute('placeholder') in (None,''), '')
     enter(pg,'1B',0,8)
     d=day(a); ok('weight on the card is saved with the set', d.get('loads',{}).get('1B')=='80', d.get('loads'))
@@ -67,7 +67,7 @@ if group('session'):
     # decimal comma
     lb=pg.locator('input[data-in=load][data-ex=weightedPullUp]').first; lb.fill(''); lb.tap(); pg.keyboard.type('12,5'); enter(pg,'1A',0,6)
     d=day(a); st=json.loads(a.ev("localStorage.getItem('settings')"))
-    ok('12,5 is stored as 12.5', d['setLoads']['1A'][0]=='12.5' and st['loads']['weightedPullUp']=='12.5', (d.get('setLoads'),st.get('loads')))
+    ok('12,5 is stored as +12.5 (added weight on pull-ups)', d['setLoads']['1A'][0]=='+12.5' and st['loads']['weightedPullUp']=='+12.5', (d.get('setLoads'),st.get('loads')))
     enter(pg,'handstandWall',0,25)
     ok('seconds keep their unit in the export', 'Wall handstand: 25 s (target 3 × about 30 s)' in a.ev('exportText()'), [l for l in a.ev('exportText()').split('\n') if 'handstand' in l.lower()])
     # the rest bar: floats, never moves the page, Dismiss works, same button from tick to tick
@@ -108,19 +108,19 @@ if group('session'):
     enter(pg,'1A',0,5); go_back(pg)
     ex=a.ev('exportText()'); day_lines=block(ex,'Tue 22 Dec')
     ok('export: Lower A with its own set', 'Lower A [changed from Upper A]' in day_lines and '1A Trap-bar deadlift @ 60 kg: 5' in day_lines, day_lines)
-    ok('export: Upper A numbers are kept as "Also logged"', 'Also logged, Upper A:' in day_lines and '1B Bench press @ 80 kg: 8' in day_lines and '1A Weighted pull-up @ 12.5 kg: 6' in day_lines and 'Session finished · soreness 3/4' in day_lines, day_lines)
+    ok('export: Upper A numbers are kept as "Also logged"', 'Also logged, Upper A:' in day_lines and '1B Bench press @ 80 kg: 8' in day_lines and '1A Weighted pull-up @ +12.5 kg: 6' in day_lines and 'Session finished · soreness 3/4' in day_lines, day_lines)
     ok('export: no Upper A number is shown under a Lower A exercise', 'Trap-bar deadlift @ 60 kg: 5 (target' in day_lines and 'Trap-bar deadlift @ 12.5' not in day_lines and 'calf raise: 8' not in day_lines, day_lines)
     # and back again: the Upper A log returns
     pg.locator('[data-act=sheet][data-s=change]').tap(); pg.wait_for_selector('#sheet.on'); pg.locator('[data-act=pickSession][data-id=upperA]').tap(); pg.wait_for_timeout(300)
     ok('back to Upper A: done again', 'Upper A · done' in a.text(), a.text()[:300])
-    open_session(pg); ok('back to Upper A: its numbers return', setbox(pg,'1B',0).input_value()=='8' and setbox(pg,'1A',0).input_value()=='6' and pg.locator('input[data-in=load][data-ex=weightedPullUp]').first.input_value()=='12.5')
+    open_session(pg); ok('back to Upper A: its numbers return', setbox(pg,'1B',0).input_value()=='8' and setbox(pg,'1A',0).input_value()=='6' and pg.locator('input[data-in=load][data-ex=weightedPullUp]').first.input_value()=='+12.5')
     d=day(a); ok('the Lower A set is parked, not lost', d.get('bySession',{}).get('lowerA',{}).get('sets',{}).get('1A')==['5'] and 'session' not in d, d.get('bySession'))
     # program changes after logging: old numbers keep their names
     a.ev("()=>{ const it=P.sessions.upperA.blocks.flatMap(b=>b.items||[]).find(i=>i.slot==='1B'); it.ex='latPulldown'; it.target='3 × 99'; }")
     ex=a.ev('exportText()'); ok('a later program change does not rename logged numbers', '1B Bench press @ 80 kg: 8 (target 3 × 5–8)' in ex and 'Lat pulldown' not in block(ex,'Tue 22 Dec'), [l for l in ex.split('\n') if '1B' in l])
     a.ev("()=>{ P.overrides['2026-12-22']={session:'boxing'}; }")
     ex=a.ev('exportText()'); dl=block(ex,'Tue 22 Dec')
-    ok('a later plan change keeps the day labelled as it was logged', dl.startswith('Tue 22 Dec · Upper A') and '[changed from' not in dl.split('\n')[0] and '1B Bench press @ 80 kg: 8' in dl and '1A Weighted pull-up @ 12.5 kg: 6' in dl, dl)
+    ok('a later plan change keeps the day labelled as it was logged', dl.startswith('Tue 22 Dec · Upper A') and '[changed from' not in dl.split('\n')[0] and '1B Bench press @ 80 kg: 8' in dl and '1A Weighted pull-up @ +12.5 kg: 6' in dl, dl)
     done(a)
 
 # ---------- 4. plain rows in supersets, future days, labels ----------
@@ -197,10 +197,10 @@ if group('nav'):
     open_session(pg); a.ev("scrollTo(0,900)"); pg.wait_for_timeout(60); moved=a.ev('scrollY'); go_back(pg)
     ok('page behind a session is put back if the phone moved it', moved!=y0 and a.ev('scrollY')==y0, (y0,moved,a.ev('scrollY')))
     pg.locator("[data-act=sheet][data-s=change]").first.evaluate('e=>e.click()'); pg.wait_for_selector('#sheet.on')
-    a.ev("document.body.classList.remove('sheet-open'); scrollTo(0,0)"); pg.wait_for_timeout(60); moved=a.ev('scrollY'); a.ev("document.querySelector('#sheet .panel .back').click()"); pg.wait_for_timeout(300)
+    a.ev("document.body.classList.remove('sheet-open'); scrollTo(0,0)"); pg.wait_for_timeout(60); moved=a.ev('scrollY'); a.ev("document.querySelector('#sheet .panel .back').click()"); pg.wait_for_timeout(450)
     ok('page behind a sheet is put back if the phone moved it', moved!=y0 and a.ev('scrollY')==y0, (y0,moved,a.ev('scrollY')))
     pg.locator('[data-act=sheet][data-s=block]').first.evaluate('e=>e.click()'); pg.wait_for_selector('#sheet.on'); pg.locator('#sheet [data-act=howto]').first.tap(); pg.wait_for_timeout(150)
-    go_back(pg); a.ev("document.querySelector('#sheet .panel .back').click()"); pg.wait_for_timeout(300)
+    go_back(pg); a.ev("document.querySelector('#sheet .panel .back').click()"); pg.wait_for_timeout(450)
     ok('sheet, how-to, back, close: page still where it was', state(a)=='|' and a.ev('scrollY')==y0 and a.ev('S.pageY')==None, (state(a),a.ev('scrollY')))
     for which,sel in (('change',"[data-act=sheet][data-s=change]"),):
         pg.locator(sel).first.evaluate('e=>e.click()'); pg.wait_for_selector('#sheet.on')
@@ -220,7 +220,7 @@ if group('nav'):
     ok('swiping a short sheet moves nothing behind it', a.ev('scrollY')==y0, (y0,a.ev('scrollY')))
     bb=pg.locator('#restoreText').bounding_box(); pg.touchscreen.tap(bb['x']+40, bb['y']+20); pg.wait_for_timeout(200)
     ok('a tap straight after swiping a short sheet still lands', a.ev("document.activeElement.id")=='restoreText')
-    ok('restore text says what it does', 'overwrite the same days' in a.text('#sheet') and 'replaces' not in a.text('#sheet'), a.text('#sheet'))
+    ok('restore text says what it does', 'Overwrites the same days and the settings' in a.text('#sheet'), a.text('#sheet'))
     pg.locator('#restoreText').fill(json.dumps({'day:2026-12-01':json.dumps({'notes':'from backup'}),'someOtherApp':'x','settings':json.dumps({'theme':'dark','move':'ride'})}))
     pg.locator('[data-act=restore]').tap(); pg.wait_for_timeout(300)
     ok('the page scrolls again once the sheet is closed', a.ev("getComputedStyle(document.body).overflowY")!='hidden' and a.ev('scrollY')==y0, a.ev('scrollY'))
@@ -301,8 +301,8 @@ if group('targets'):
     pg.touchscreen.tap(b1['x']+13,(b1['y']+26+b2['y'])/2); pg.wait_for_timeout(60); after=done_keys()
     ok('a tap halfway between two ticks goes to one of them', len(set(before)^set(after))==1 and a.ev("JSON.stringify(S.mealOpen)")==opened, (before,after))
     # Edit: 24 by 19 px of text, about 44 by 35 to tap
-    b=box('#view [data-act=editCheck]'); pg.touchscreen.tap(b['x']+b['width']/2,b['y']-6); pg.wait_for_timeout(80)
-    ok('a tap 6 px above "Edit" opens the morning check', pg.locator('[data-act=cancelEdit]').count()==1); pg.locator('[data-act=cancelEdit]').tap(); pg.wait_for_timeout(60)
+    b=box('#view [data-act=editCheck]'); pg.touchscreen.tap(b['x']+b['width']/2,b['y']+b['height']+14); pg.wait_for_timeout(80)
+    ok('a tap 14 px below "Edit" opens the morning check (its tap area reaches down, away from the chips)', pg.locator('[data-act=cancelEdit]').count()==1); pg.locator('[data-act=cancelEdit]').tap(); pg.wait_for_timeout(60)
     b=box('#view [data-act=swapMove]'); pg.touchscreen.tap(b['x']+40,b['y']+b['height']+6); pg.wait_for_timeout(80)
     ok('a tap 6 px below "Swap with session" swaps', day(a).get('swapMove')==True); pg.locator('[data-act=swapMove]').tap(); pg.wait_for_timeout(60)
     b=box('#view .seg [data-act=move][data-val=ride]'); pg.touchscreen.tap(b['x']+b['width']/2,b['y']+b['height']+3); pg.wait_for_timeout(80)
@@ -310,7 +310,7 @@ if group('targets'):
     open_session(pg)
     b=box('#overlay .lift [data-act=howto]',1); pg.touchscreen.tap(b['x']-6,b['y']+14); pg.wait_for_timeout(120)
     ok('a tap 6 px outside an "i" button opens its how-to', a.ev("S.stack.length")==2 and a.ev("S.stack[1].ex")=='weightedPullUp', a.ev("JSON.stringify(S.stack)")); go_back(pg)
-    b=box('#overlay [data-act=back]'); pg.touchscreen.tap(b['x']+b['width']+3,b['y']+b['height']+3); pg.wait_for_timeout(350)
+    b=box('#overlay [data-act=back]'); pg.touchscreen.tap(b['x']+b['width']+3,b['y']+b['height']+3); pg.wait_for_timeout(450)
     ok('a tap just off the corner of the back arrow goes back', a.ev("S.stack.length")==0)
     # nothing lies on top of the middle of any control, on any screen
     COVERED="()=>{const bad=[]; const layer=document.querySelector('#sheet.on .panel')||document.querySelector('#overlay.on')||document; layer.querySelectorAll('[data-act],summary,input,textarea').forEach(e=>{ if(e.offsetParent===null||e.disabled||(e.checkVisibility&&!e.checkVisibility())) return; /* not on screen, e.g. inside a closed dropdown */ e.scrollIntoView({block:'center'}); const r=e.getBoundingClientRect(); const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2); if(!hit||!(hit===e||e.contains(hit)||hit.closest('[data-act],summary,input,textarea')===e)) bad.push((e.dataset.act||e.tagName)+' <- '+(hit?(hit.dataset.act||hit.className||hit.tagName):'nothing')); }); return bad;}"

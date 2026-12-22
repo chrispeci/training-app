@@ -8,9 +8,9 @@
    "claude/meal-plan.md v4.0",
    "claude/health-admin.md (22 Dec 2026)"
   ],
-  "dataVersion": 17,
-  "updated": "2026-12-22",
-  "status": "dataVersion 17 (22 Dec 2026), build 28. New program: Upper A, Lower A, L-sit day, Upper B, Lower B, muscle-up day, boxing, all in supersets, on fixed days from Mon 28 Dec (Block 2). This week is shifted a day through overrides, with no hops or jogs (blocks with startsOn); the app shows no note about it (Chris, 22 Dec: no needless text). Default day: morning walk or ride, session in the afternoon, with a swap button. Handstand ladder removed. Sauna stretches added. Hops and jogs are inside the bonus-day sessions. How-tos are three bullets plus stills. Normal days are the simple bowl twice (meal-plan.md v4.0, approved 22 Dec). Fast days keep their fish and edamame, use hot sauce or his own pick (tahini and glaze dropped), with the same rice pouch and frozen veg as normal days (22 Dec). A teaspoon of honey in every shake.",
+  "dataVersion": 18,
+  "updated": "2026-12-23",
+  "status": "dataVersion 18 (23 Dec 2026), build 30: wording only (one name for the morning flow, one wording for the knee stop signal, rest notes). Program unchanged since dataVersion 17 (22 Dec 2026). New program: Upper A, Lower A, L-sit day, Upper B, Lower B, muscle-up day, boxing, all in supersets, on fixed days from Mon 28 Dec (Block 2). This week is shifted a day through overrides, with no hops or jogs (blocks with startsOn); the app shows no note about it (Chris, 22 Dec: no needless text). Default day: morning walk or ride, session in the afternoon, with a swap button. Handstand ladder removed. Sauna stretches added. Hops and jogs are inside the bonus-day sessions. How-tos are three bullets plus stills. Normal days are the simple bowl twice (meal-plan.md v4.0, approved 22 Dec). Fast days keep their fish and edamame, use hot sauce or his own pick (tahini and glaze dropped), with the same rice pouch and frozen veg as normal days (22 Dec). A teaspoon of honey in every shake.",
   "planFrom": "2026-12-22"
  },
  "block": {
@@ -37,7 +37,7 @@
      "ex": "morningFlow",
      "title": "Morning flow",
      "sub": "5–6 min",
-     "kneeOffNote": "Knee check is off: drop the hops, the deep squat and the seiza today."
+     "kneeOffNote": "Knee stop signal: drop the hops, deep squat and seiza."
     },
     {
      "time": "6:10",
@@ -87,7 +87,7 @@
      "ex": "morningFlow",
      "title": "Morning flow",
      "sub": "5–6 min",
-     "kneeOffNote": "Knee check is off: drop the hops, the deep squat and the seiza today."
+     "kneeOffNote": "Knee stop signal: drop the hops, deep squat and seiza."
     },
     {
      "time": "6:10",
@@ -137,7 +137,7 @@
      "ex": "morningFlow",
      "title": "Morning flow",
      "sub": "5–6 min",
-     "kneeOffNote": "Knee check is off: drop the hops, the deep squat and the seiza today."
+     "kneeOffNote": "Knee stop signal: drop the hops, deep squat and seiza."
     },
     {
      "time": "6:10",
@@ -187,7 +187,7 @@
      "ex": "morningFlow",
      "title": "Morning flow",
      "sub": "5–6 min",
-     "kneeOffNote": "Knee check is off: drop the hops, the deep squat and the seiza today."
+     "kneeOffNote": "Knee stop signal: drop the hops, deep squat and seiza."
     },
     {
      "time": "6:10",
@@ -237,7 +237,7 @@
      "ex": "morningFlow",
      "title": "Morning flow",
      "sub": "5–6 min",
-     "kneeOffNote": "Knee check is off: drop the hops, the deep squat and the seiza today."
+     "kneeOffNote": "Knee stop signal: drop the hops, deep squat and seiza."
     },
     {
      "time": "6:10",
@@ -287,7 +287,7 @@
      "ex": "morningFlow",
      "title": "Morning flow",
      "sub": "5–6 min",
-     "kneeOffNote": "Knee check is off: drop the hops, the deep squat and the seiza today."
+     "kneeOffNote": "Knee stop signal: drop the hops, deep squat and seiza."
     },
     {
      "time": "6:10",
@@ -337,7 +337,7 @@
      "ex": "morningFlow",
      "title": "Morning flow",
      "sub": "5–6 min",
-     "kneeOffNote": "Knee check is off: drop the hops, the deep squat and the seiza today."
+     "kneeOffNote": "Knee stop signal: drop the hops, deep squat and seiza."
     },
     {
      "time": "6:10",
@@ -978,7 +978,7 @@
        "ex": "suitcaseCarry",
        "target": "2 × 30 m/side",
        "load": "24 kg",
-       "note": "One arm. 45 s rest."
+       "note": "One arm. Rest 45 s."
       }
      ]
     },
@@ -1074,7 +1074,7 @@
        "slot": "2B",
        "ex": "elephantWalk",
        "target": "3 × 10/side",
-       "note": "30 s rest."
+       "note": "Rest 30 s."
       }
      ]
     },
@@ -1407,15 +1407,15 @@
    },
    "c": {
     "session": "Continuous jog 8–10 min",
-    "moveOn": "Check the next step with Bryce."
+    "moveOn": "Bryce clears the next step."
    }
   },
   "nextMorningRule": "Knee more swollen or sore: repeat the last jog stage. Still up after 48 h: stop the hops and jogs and tell Bryce."
  },
  "exercises": {
   "morningFlow": {
-   "name": "Morning loosening flow",
-   "limit": "Knee check off: drop the hops, squat and seiza."
+   "name": "Morning flow",
+   "limit": "Knee stop signal: drop the hops, deep squat and seiza."
   },
   "catCamel": {
    "name": "Cat-camel"

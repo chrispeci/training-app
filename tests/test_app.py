@@ -40,9 +40,9 @@ try:
     pg.click('[data-act=swapMove]'); t=pg.inner_text('#view'); ok('swap puts ride in the afternoon','Afternoon ride' in t and t.index('Upper A')<t.index('Afternoon ride'))
     pg.click('[data-act=swapMove]'); pg.click('[data-act=move][data-val=walk]'); t=pg.inner_text('#view'); ok('swap back','Morning walk' in t and t.index('Morning walk')<t.index('Upper A'))
     # Lower A swapped to the morning shows the trap-bar warning (done on today: days ahead are view-only)
-    pg.click('[data-act=sheet][data-s=change]'); pg.click('[data-act=pickSession][data-id=lowerA]'); pg.wait_for_selector('#sheet:not(.on)',state='attached'); pg.click('[data-act=swapMove]')
+    pg.click('[data-act=sheet][data-s=change]'); pg.click('[data-act=pickSession][data-id=lowerA]'); pg.wait_for_selector('#sheet:not(.on)',state='attached'); pg.wait_for_timeout(450); pg.click('[data-act=swapMove]')
     ok('leg day morning warning','wait 1–2 hours' in pg.inner_text('#view')); pg.click('[data-act=swapMove]')
-    pg.click('[data-act=sheet][data-s=change]'); pg.click('[data-act=pickSession][data-id=upperA]'); pg.wait_for_selector('#sheet:not(.on)',state='attached')
+    pg.click('[data-act=sheet][data-s=change]'); pg.click('[data-act=pickSession][data-id=upperA]'); pg.wait_for_selector('#sheet:not(.on)',state='attached'); pg.wait_for_timeout(450)
     expected={'2026-12-22':'Upper A','2026-12-23':'Lower A','2026-12-24':'L-sit day','2026-12-25':'Upper B','2026-12-26':'Lower B','2026-12-27':'Easy day','2026-12-28':'Upper A','2026-12-29':'Lower A','2026-12-30':'L-sit day','2026-12-31':'Upper B','2027-01-01':'Lower B','2027-01-02':'Muscle-up day','2027-01-03':'Boxing'}
     seen_ex=set(); imgs_bad=[]; stills_seen=set(); STILLS={'pikePushUpRaised','lSitTuck','seatedLegLift','scapPressDown','elephantWalk','copenhagenPlank','archerPushUp','muscleUpNegative','suitcaseCarry','neckCurl','boxSitToStand'}
     for i,(k,name) in enumerate(expected.items()):
@@ -63,7 +63,7 @@ try:
         if k=='2026-12-23': ok('Lower A loads from program', pg.locator('input[data-in=load][data-ex=trapBarDeadlift]').first.input_value()=='60' and pg.locator('input[data-in=load][data-ex=legPress]').first.input_value()=='65' and 'Sauna + stretches' in o and 'Neck: ear to shoulder' in o)
         ids=pg.evaluate("[...new Set([...document.querySelectorAll('#overlay [data-act=howto]')].map(b=>b.dataset.ex))]")
         for ex in ids:
-            pg.evaluate("ex=>{S.stack.push({type:'howto',ex}); render();}",ex)
+            pg.evaluate("ex=>{S.stack.push({type:'howto',ex}); render(); history.replaceState({n:layers()},''); settling=false;}",ex)
             h=pg.inner_text('#overlay'); ok(f'howto {ex}', 'SET-UP' in h.upper() and 'WATCH OUT' in h.upper(), h[:80])
             if ex not in seen_ex:
                 seen_ex.add(ex)
@@ -83,7 +83,7 @@ try:
                 if ex=='benchPress': pg.screenshot(path=OUT+f'/shot_{ex}.png')
             ov=pg.evaluate("document.documentElement.scrollWidth>document.documentElement.clientWidth || document.querySelector('#overlay').scrollWidth>document.querySelector('#overlay').clientWidth")
             ok(f'no sideways overflow {ex}', not ov)
-            pg.evaluate("()=>{S.stack.pop(); render();}")
+            pg.evaluate("()=>{S.stack.pop(); render(); history.replaceState({n:layers()},''); settling=false;}")
     ok('all 11 have real stills', stills_seen==STILLS, STILLS-stills_seen); ok('no diagram files left', not pg.evaluate("Object.values(H.exercises).some(e=>e.kind==='diagram'||(e.img||[]).some(([f])=>f.endsWith('.svg')))"))
     ok('all pictures load', not imgs_bad, imgs_bad[:5]); ok('how-tos opened', len(seen_ex)>=55, len(seen_ex))
     # back routine + morning flow + library + food + body + export

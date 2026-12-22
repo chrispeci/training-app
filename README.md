@@ -50,9 +50,14 @@ Personal training and food app. Phone-first, works offline, add it to your home 
 One entry per day in the phone's browser storage (`day:YYYY-MM-DD`), plus `settings`.
 
 - `done[key]` is a tick and `missed[key]` is a cross. Every checklist box is one box with three states: blank, tick, cross. Meals use `meal_<name>`; the line under a crossed meal ("What did you have?") is `had[<name>]`, and the export leaves that meal's planned calories and protein out.
-- `sets[slot]` is the reps for each set. `setLoads[slot]` is the weight typed for each set (an empty one follows the set before it). `loads[slot]` is the weight the card started from that day.
+- `sets[slot]` is the reps for each set. `setLoads[slot]` is the weight typed for each set (an empty one follows the set before it). `loads[slot]` is the weight the card started from that day; it is pinned the first time anything on the card is logged, an empty one included, so typing on a card can't move its own starting point. `setHeld[slot]` marks weights that were put on a set only to hold it while an earlier set was changed (a set already done keeps its weight); such a set lets go again if its reps are deleted.
+- `move` (walk or ride) and `protein` (beef or chicken) are kept with the day once the walk box or a meal box is marked, so changing the default later doesn't rewrite days already logged.
 - `settings.loads[exercise]` is the weight on the last set done, which the next session starts from (`settings.loadDates` says which day it came from, so logging an older day never overwrites a newer one).
 - Days ahead of today are view-only everywhere.
+
+## Back
+
+Everything that opens on top of a tab (session, how-to, library, a list, the picture viewer) is one step in the phone's Back history, numbered with how many things are open at that step (`history.state.n`). When Back lands on a step the app closes things until that many are open (`popstate` in `app.js`). For about a quarter of a second after a screen closes, taps are ignored, so the second tap of a double tap can't press what was underneath. Tests that open or close screens by setting `S.stack` directly have to set the step number too (`SYNC` in the test scripts).
 
 ## Publishing a new build
 

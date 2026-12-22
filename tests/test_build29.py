@@ -17,8 +17,9 @@ def done(a):
 def day(a,k=T): return json.loads(a.ev(f"localStorage.getItem('day:{k}')") or '{}')
 def sett(a): return json.loads(a.ev("localStorage.getItem('settings')") or '{}')
 def open_session(pg): pg.locator('[data-act=openSession]').first.tap(); pg.wait_for_selector('#overlay.on')
-def go_back(pg): pg.locator('#overlay [data-act=back]').first.tap(); pg.wait_for_timeout(300)
-def goto(a,k,view='today'): a.ev("([k,v])=>{S.view=v; S.date=k; S.stack=[]; S.sheet=null; render();}",[k,view]); a.pg.wait_for_timeout(40)
+def go_back(pg): pg.locator('#overlay [data-act=back]').first.tap(); pg.wait_for_timeout(450)
+SYNC="history.replaceState({n:layers()},'');"   # a shortcut that changes what is open without tapping has to tell the Back history, as a tap would
+def goto(a,k,view='today'): a.ev("([k,v])=>{S.view=v; S.date=k; S.stack=[]; S.sheet=null; render();"+SYNC+"}",[k,view]); a.pg.wait_for_timeout(40)
 def kgs(pg,slot): return [b.input_value() for b in pg.locator(f'.lift[data-slot="{slot}"] input[data-in=load]').all()]
 def kgbox(pg,slot,i): return pg.locator(f'.lift[data-slot="{slot}"] input[data-in=load]').nth(i)
 def repbox(pg,slot,i): return pg.locator(f'.lift[data-slot="{slot}"] input[data-in=set]').nth(i)
@@ -67,8 +68,8 @@ if group('weights'):
     ok('same weight every set: short export line', line(a,'Weighted pull-up')==['1A Weighted pull-up @ +10 kg: 6, 6, 5 (target 3 × 5–8)'], line(a,'Weighted pull-up'))
     # correcting an earlier set after the later ones are logged: the later ones keep the weight they were done at
     typ(pg,kgbox(pg,'1A',0),'7.5')
-    ok('correcting set 1 after all three are logged leaves sets 2 and 3 alone', kgs(pg,'1A')==['7.5','+10','+10'] and day(a)['setLoads']['1A']==['7.5','+10','+10'], (kgs(pg,'1A'),day(a)['setLoads'].get('1A')))
-    ok('...and the export shows it', line(a,'Weighted pull-up')==['1A Weighted pull-up: 7.5 kg × 6, +10 kg × 6, +10 kg × 5 (target 3 × 5–8)'], line(a,'Weighted pull-up'))
+    ok('correcting set 1 after all three are logged leaves sets 2 and 3 alone', kgs(pg,'1A')==['+7.5','+10','+10'] and day(a)['setLoads']['1A']==['+7.5','+10','+10'], (kgs(pg,'1A'),day(a)['setLoads'].get('1A')))
+    ok('...and the export shows it', line(a,'Weighted pull-up')==['1A Weighted pull-up: +7.5 kg × 6, +10 kg × 6, +10 kg × 5 (target 3 × 5–8)'], line(a,'Weighted pull-up'))
     # emptying a box: it follows the set before again
     typ(pg,kgbox(pg,'1B',1),'')
     ok('an emptied kg box goes back to the weight of the set before', kgs(pg,'1B')==['60','60','82.5'] and day(a)['setLoads']['1B']==['60',None,'82.5'], (kgs(pg,'1B'),day(a)['setLoads']['1B']))
@@ -107,7 +108,7 @@ if group('weights'):
     d=day(a); ok('the Upper A weights are parked with Upper A', d.get('bySession',{}).get('upperA',{}).get('setLoads',{}).get('1B')==['60','70','82.5'] and 'setLoads' not in d, (d.get('bySession',{}).get('upperA',{}).get('setLoads'), d.get('setLoads')))
     ok('export keeps them under "Also logged"', 'Also logged, Upper A:' in block(a.ev('exportText()'),'Tue 22 Dec') and '1B Bench press: 60 kg × 10, 70 kg × 8, 82.5 kg × 6' in block(a.ev('exportText()'),'Tue 22 Dec'))
     go_back(pg); pg.locator('[data-act=sheet][data-s=change]').tap(); pg.wait_for_selector('#sheet.on'); pg.locator('[data-act=pickSession][data-id=upperA]').tap(); pg.wait_for_timeout(350); open_session(pg)
-    ok('back to Upper A: every weight returns', kgs(pg,'1B')==['60','70','82.5'] and kgs(pg,'1A')==['7.5','+10','+10'], (kgs(pg,'1B'),kgs(pg,'1A')))
+    ok('back to Upper A: every weight returns', kgs(pg,'1B')==['60','70','82.5'] and kgs(pg,'1A')==['+7.5','+10','+10'], (kgs(pg,'1B'),kgs(pg,'1A')))
     done(a)
     for w in (320,430):
         a=App(seed=seed(),port=8962,w=w,flow=True); open_session(a.pg)
@@ -225,7 +226,7 @@ if group('viewer'):
     def pinch(cx,cy,d0,d1,n=10): touch([[(cx-(d0+(d1-d0)*i/n)/2,cy),(cx+(d0+(d1-d0)*i/n)/2,cy)] for i in range(n+1)])
     pv=lambda: a.ev("({on:document.querySelector('#viewer').classList.contains('on'), photo:!!S.photo, s:PV.s, x:PV.x, y:PV.y, i:PV.i, n:PV.list.length})")
     rect=lambda: a.ev("(()=>{const e=document.querySelector('#pvImg'); const r=e.getBoundingClientRect(); return {l:r.left,t:r.top,w:r.width,h:r.height,nw:e.naturalWidth,nh:e.naturalHeight}})()")
-    def howto(ex): a.ev("ex=>{S.view='today'; S.date='2026-12-22'; S.stack=[{type:'session'},{type:'howto',ex}]; render();}",ex); pg.wait_for_timeout(120)
+    def howto(ex): a.ev("ex=>{S.view='today'; S.date='2026-12-22'; S.stack=[{type:'session'},{type:'howto',ex}]; render();"+SYNC+"settling=false;}",ex); pg.wait_for_timeout(120)
     def loaded(): pg.wait_for_function("document.querySelector('#pvImg') && document.querySelector('#pvImg').complete && document.querySelector('#pvImg').naturalWidth>0")
     # get there the way he does: session, the "i", then a picture
     open_session(pg); pg.locator('.lift[data-slot="1B"] .info').tap(); pg.wait_for_timeout(200)
@@ -267,7 +268,7 @@ if group('viewer'):
     drag(384,420,150,420); drag(8,420,250,420); ok('a swipe that starts at the very edge of the screen works too', pv()['i']==0 and pv()['on'], pv())
     ok('the page behind did not move', a.ev("document.querySelector('#overlay').scrollTop")==top0 and a.ev('scrollY')==0)
     # closing: Back, the ×, a swipe down
-    a.ev('history.back()'); pg.wait_for_timeout(300); st=a.ev("[document.querySelector('#viewer').classList.contains('on'), !!S.photo, S.stack.map(x=>x.type).join('>'), document.querySelector('#viewer').innerHTML.length, document.body.classList.contains('pv-open')]")
+    a.ev('history.back()'); pg.wait_for_timeout(450); st=a.ev("[document.querySelector('#viewer').classList.contains('on'), !!S.photo, S.stack.map(x=>x.type).join('>'), document.querySelector('#viewer').innerHTML.length, document.body.classList.contains('pv-open')]")
     ok('Back closes the picture and nothing else', st==[False,False,'session>howto',0,False], st)
     figs.first.tap(); pg.wait_for_selector('#viewer.on'); pg.locator('.pv-x').tap(); pg.wait_for_timeout(350)
     ok('the × closes it', not pv()['on'] and a.ev("S.stack.length")==2)
@@ -275,10 +276,10 @@ if group('viewer'):
     ok('a swipe down closes it', not pv()['on'] and a.ev("S.stack.length")==2)
     figs.first.tap(); pg.wait_for_selector('#viewer.on'); loaded(); drag(195,500,195,250); ok('a swipe up does not', pv()['on'] and pv()['y']==0)
     pg.touchscreen.tap(195,420); pg.wait_for_timeout(400); ok('a single tap does nothing', pv()['on'] and pv()['s']==1)
-    a.ev('history.back()'); pg.wait_for_timeout(300)
+    a.ev('history.back()'); pg.wait_for_timeout(450)
     # open and close a lot: Back still walks out one screen at a time
     for i in range(6):
-        figs.nth(i%2).tap(); pg.wait_for_selector('#viewer.on'); a.ev('history.back()'); pg.wait_for_timeout(250)
+        figs.nth(i%2).tap(); pg.wait_for_selector('#viewer.on'); a.ev('history.back()'); pg.wait_for_timeout(450)
     go_back(pg); s1=a.ev("S.stack.map(x=>x.type).join('>')"); go_back(pg); s2=a.ev("S.stack.length")
     ok('after six open-and-closes, Back still goes how-to, then session, then Today', s1=='session' and s2==0, (s1,s2))
     # stills: several pictures, their own shape; one-picture how-tos have no counter or arrows
@@ -288,31 +289,31 @@ if group('viewer'):
     # turn the phone: it still fits
     pg.set_viewport_size({'width':844,'height':390}); pg.wait_for_timeout(200); r=rect()
     ok('sideways: the picture still fits the screen', r['w']<=844.5 and r['h']<=390.5 and r['t']>=-0.5 and r['l']>=-0.5 and abs(r['w']/r['h']-r['nw']/r['nh'])<0.02, r)
-    pg.set_viewport_size({'width':390,'height':844}); pg.wait_for_timeout(150); a.ev('history.back()'); pg.wait_for_timeout(250)
+    pg.set_viewport_size({'width':390,'height':844}); pg.wait_for_timeout(450); a.ev('history.back()'); pg.wait_for_timeout(450)
     if one:
         howto(one); pg.locator('#overlay .photos figure').first.tap(); pg.wait_for_selector('#viewer.on')
         ok(f'a one-picture how-to ({one}): no counter', a.ev("document.querySelector('#pvN').textContent")=='')
-        drag(340,420,100,420); ok('...and a swipe does nothing', pv()['on'] and pv()['i']==0); a.ev('history.back()'); pg.wait_for_timeout(250)
+        drag(340,420,100,420); ok('...and a swipe does nothing', pv()['on'] and pv()['i']==0); a.ev('history.back()'); pg.wait_for_timeout(450)
     # a how-to opened from the back-routine sheet
-    a.ev("()=>{S.stack=[]; S.sheet=null; render();}"); pg.locator('#view [data-act=sheet][data-b=backRoutine]').tap(); pg.wait_for_selector('#sheet.on')
+    a.ev("()=>{S.stack=[]; S.sheet=null; render();"+SYNC+"settling=false;}"); pg.locator('#view [data-act=sheet][data-b=backRoutine]').tap(); pg.wait_for_selector('#sheet.on')
     pg.locator('#sheet .info').first.tap(); pg.wait_for_timeout(200)
     if pg.locator('#overlay .photos figure').count():
-        pg.locator('#overlay .photos figure').first.tap(); pg.wait_for_selector('#viewer.on'); a.ev('history.back()'); pg.wait_for_timeout(250)
+        pg.locator('#overlay .photos figure').first.tap(); pg.wait_for_selector('#viewer.on'); a.ev('history.back()'); pg.wait_for_timeout(450)
         ok('from the back routine list: picture closes back to the how-to, then the list', not pv()['on'] and a.ev("S.stack.length")==1 and a.ev("!!S.sheet"))
     # every how-to: each picture opens the right one
-    a.ev("()=>{S.stack=[]; S.sheet=null; render();}"); bad=[]
+    a.ev("()=>{S.stack=[]; S.sheet=null; render();"+SYNC+"}"); bad=[]
     for ex in a.ev("Object.entries(H.exercises).filter(([k,h])=>(h.img||[]).length).map(([k])=>k)"):
         howto(ex)
         for i in range(pg.locator('#overlay .photos figure').count()):
             pg.locator('#overlay .photos figure').nth(i).evaluate('e=>e.click()'); pg.wait_for_function("!!S.photo")
             g=a.ev("i=>[PV.i, document.querySelector('#pvImg').getAttribute('src'), document.querySelectorAll('#overlay .photos img')[i].getAttribute('src')]",i)
             if g[0]!=i or g[1]!=g[2]: bad.append((ex,i,g))
-            a.ev('history.back()'); pg.wait_for_function("!S.photo")
+            a.ev('history.back()'); pg.wait_for_function("!S.photo"); a.ev('settling=false')   # skip the short pause after a screen closes
     ok('on every how-to, every picture opens itself', not bad, bad[:3])
     done(a)
     # a mouse on a computer
     a=App(seed=seed(),port=8966,flow=True,mobile=False,w=1100,h=800,dpr=1); pg=a.pg
-    a.ev("()=>{S.stack=[{type:'session'},{type:'howto',ex:'benchPress'}]; render();}"); pg.wait_for_timeout(100)
+    a.ev("()=>{S.stack=[{type:'session'},{type:'howto',ex:'benchPress'}]; render();"+SYNC+"settling=false;}"); pg.wait_for_timeout(100)
     pg.locator('#overlay .photos figure').first.click(); pg.wait_for_selector('#viewer.on')
     ok('with a mouse there is an arrow button for the next picture, none for "previous" on the first', pg.locator('.pv-next').is_visible() and pg.locator('.pv-prev').is_hidden())
     pg.locator('.pv-next').click(); pg.wait_for_timeout(80); i0=a.ev('PV.i')

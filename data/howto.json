@@ -1,7 +1,7 @@
 {
  "meta": {
   "file": "data/howto.json in the app repo (chrispeci/training-app)",
-  "updated": "2026-12-23 (build 29)",
+  "updated": "2026-12-23 (build 30)",
   "purpose": "How-to for every exercise: at most three bullets (set-up, movement, main mistake) and stills. Keyed by the exercise ids in program.json.",
   "photos": "photo = two photos (start and end) from free-exercise-db (public domain), full-size copies, files photos/L_<set>__0.jpg and __1.jpg, shown as squares on the how-to and whole in the full-screen viewer. still = frames from YouTube videos their makers published under the Creative Commons Attribution licence, files photos/s_<id>__N.jpg. No credit line is shown in the app (Chris, 22 Dec 2026): each still's maker, title and link are kept here as 'source' and listed in the repo README. No drawn diagrams: real stills only.",
   "rule": "Chris, 22 Dec 2026: stills not videos, three bullets at most, pictures must match the exact version in the session.",
@@ -1070,7 +1070,8 @@
      "End"
     ]
    ],
-   "kind": "photo"
+   "kind": "photo",
+   "pos": "85% 50%"
   },
   "lSitTuck": {
    "b": [
