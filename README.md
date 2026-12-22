@@ -27,4 +27,4 @@ The build number lives in four places and all four move together (the test suite
 
 `KEEP` in `sw.js` (pictures, icons, fonts) only changes when a picture is replaced under the same file name. Pictures are kept on the phone from build to build.
 
-Pushing to `main` publishes it. Phones pick it up the next time the app is opened with a connection, or straight away with Body → Update app.
+Before pushing, run the four test scripts in `tests/` (see `tests/README.md`). Pushing to `main` publishes it. Phones pick it up the next time the app is opened with a connection, or straight away with Body → Update app.
