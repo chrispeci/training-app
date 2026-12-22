@@ -15,3 +15,16 @@ Personal training and food app. Phone-first, works offline, add it to your home 
   - "Are You Doing DIPS Correctly? AVOID MISTAKES! [BARS + RINGS]" by School of Calisthenics: https://www.youtube.com/watch?v=ZHvuqzdaZUQ
   - "4 Isometric Strength Exercises for Neck Pain" by Physio REHAB (Tim Keeley): https://www.youtube.com/watch?v=j9Gy2HFo7W0
   - "How to Perform Muscle Ups - MU Training Progressions" by Top Form Fitness: https://www.youtube.com/watch?v=rrQ3SKHMtdM
+
+## Publishing a new build
+
+The build number lives in four places and all four move together (the test suite checks they match):
+
+1. `const VERSION` in `app.js` (shown at the bottom of Body)
+2. `<meta name="app-version">` in `index.html`
+3. the `?v=` on `app.css` and `app.js` in `index.html` (a new address each build, so a phone can never reuse an older script)
+4. `CACHE` in `sw.js` (`training-v` + number)
+
+`KEEP` in `sw.js` (pictures, icons, fonts) only changes when a picture is replaced under the same file name. Pictures are kept on the phone from build to build.
+
+Pushing to `main` publishes it. Phones pick it up the next time the app is opened with a connection, or straight away with Body → Update app.

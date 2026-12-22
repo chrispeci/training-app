@@ -4,7 +4,8 @@
   "updated": "2026-12-22 (build 23)",
   "purpose": "How-to for every exercise: at most three bullets (set-up, movement, main mistake) and stills. Keyed by the exercise ids in program.json.",
   "photos": "photo = two photos (start and end) from free-exercise-db (public domain), files photos/<set>__0.jpg and __1.jpg, checked by eye on 22 Dec 2026. still = frames from YouTube videos their makers published under the Creative Commons Attribution licence, files photos/s_<id>__N.jpg, each with a credit line and link shown under the pictures. No drawn diagrams: Chris wants real stills only.",
-  "rule": "Chris, 22 Dec 2026: stills not videos, three bullets at most, pictures must match the exact version in the session."
+  "rule": "Chris, 22 Dec 2026: stills not videos, three bullets at most, pictures must match the exact version in the session.",
+  "imgSizes": "Stills carry their pixel size after the caption ([file, caption, width, height]) so the app can leave the right gap for a picture before it loads."
  },
  "exercises": {
   "morningFlow": {
@@ -189,15 +190,21 @@
    "img": [
     [
      "s_boxSitToStand__0.jpg",
-     "1. Sit, one leg out in front"
+     "1. Sit, one leg out in front",
+     620,
+     620
     ],
     [
      "s_boxSitToStand__1.jpg",
-     "2. Lean forward and drive up on one leg"
+     "2. Lean forward and drive up on one leg",
+     620,
+     620
     ],
     [
      "s_boxSitToStand__2.jpg",
-     "3. Stand tall"
+     "3. Stand tall",
+     620,
+     620
     ]
    ],
    "kind": "still",
@@ -264,15 +271,21 @@
    "img": [
     [
      "s_pikePushUpRaised__0.jpg",
-     "1. Top: hips high, arms locked"
+     "1. Top: hips high, arms locked",
+     620,
+     490
     ],
     [
      "s_pikePushUpRaised__1.jpg",
-     "2. Halfway down"
+     "2. Halfway down",
+     620,
+     490
     ],
     [
      "s_pikePushUpRaised__2.jpg",
-     "3. Bottom: head in front of your hands"
+     "3. Bottom: head in front of your hands",
+     620,
+     490
     ]
    ],
    "kind": "still",
@@ -690,11 +703,15 @@
    "img": [
     [
      "s_copenhagenPlank__0.jpg",
-     "1. Set up: top knee on the bench, forearm down"
+     "1. Set up: top knee on the bench, forearm down",
+     620,
+     315
     ],
     [
      "s_copenhagenPlank__1.jpg",
-     "2. Hold: hips up, body straight, bottom leg up under the bench"
+     "2. Hold: hips up, body straight, bottom leg up under the bench",
+     620,
+     315
     ]
    ],
    "kind": "still",
@@ -750,11 +767,15 @@
    "img": [
     [
      "s_lSitTuck__0.jpg",
-     "1. Start: arms locked, shoulders down"
+     "1. Start: arms locked, shoulders down",
+     620,
+     583
     ],
     [
      "s_lSitTuck__1.jpg",
-     "2. Hold: knees up to hip height"
+     "2. Hold: knees up to hip height",
+     620,
+     583
     ]
    ],
    "kind": "still",
@@ -773,15 +794,21 @@
    "img": [
     [
      "s_suitcaseCarry__0.jpg",
-     "1. Pick it up with one hand"
+     "1. Pick it up with one hand",
+     620,
+     628
     ],
     [
      "s_suitcaseCarry__1.jpg",
-     "2. Stand tall, shoulders level"
+     "2. Stand tall, shoulders level",
+     620,
+     628
     ],
     [
      "s_suitcaseCarry__2.jpg",
-     "3. Walk. One hand only"
+     "3. Walk. One hand only",
+     620,
+     628
     ]
    ],
    "kind": "still",
@@ -861,11 +888,15 @@
    "img": [
     [
      "s_seatedLegLift__0.jpg",
-     "1. Start: legs straight, hands by your thighs"
+     "1. Start: legs straight, hands by your thighs",
+     620,
+     279
     ],
     [
      "s_seatedLegLift__1.jpg",
-     "2. Lift with a straight knee"
+     "2. Lift with a straight knee",
+     620,
+     279
     ]
    ],
    "kind": "still",
@@ -885,11 +916,15 @@
    "img": [
     [
      "s_scapPressDown__0.jpg",
-     "1. Sink: shoulders up by your ears"
+     "1. Sink: shoulders up by your ears",
+     620,
+     484
     ],
     [
      "s_scapPressDown__1.jpg",
-     "2. Push down: body rises, neck long"
+     "2. Push down: body rises, neck long",
+     620,
+     484
     ]
    ],
    "kind": "still",
@@ -908,15 +943,21 @@
    "img": [
     [
      "s_elephantWalk__0.jpg",
-     "1. Fold forward, hands down"
+     "1. Fold forward, hands down",
+     620,
+     520
     ],
     [
      "s_elephantWalk__1.jpg",
-     "2. From behind: one knee bends, the other straightens"
+     "2. From behind: one knee bends, the other straightens",
+     620,
+     523
     ],
     [
      "s_elephantWalk__2.jpg",
-     "3. Swap"
+     "3. Swap",
+     620,
+     523
     ]
    ],
    "kind": "still",
@@ -953,19 +994,27 @@
    "img": [
     [
      "s_muscleUpNegative__0.jpg",
-     "1. Start above the bar, arms locked"
+     "1. Start above the bar, arms locked",
+     620,
+     477
     ],
     [
      "s_muscleUpNegative__1.jpg",
-     "2. Lower into the dip, chest over the bar"
+     "2. Lower into the dip, chest over the bar",
+     620,
+     477
     ],
     [
      "s_muscleUpNegative__2.jpg",
-     "3. Come through: chin over the bar, elbows under"
+     "3. Come through: chin over the bar, elbows under",
+     620,
+     477
     ],
     [
      "s_muscleUpNegative__3.jpg",
-     "4. Finish in a full hang"
+     "4. Finish in a full hang",
+     620,
+     477
     ]
    ],
    "kind": "still",
@@ -984,15 +1033,21 @@
    "img": [
     [
      "s_archerPushUp__0.jpg",
-     "1. Top: hands wide"
+     "1. Top: hands wide",
+     620,
+     357
     ],
     [
      "s_archerPushUp__1.jpg",
-     "2. Lower toward one hand, other arm straight"
+     "2. Lower toward one hand, other arm straight",
+     620,
+     357
     ],
     [
      "s_archerPushUp__2.jpg",
-     "3. Same bottom position from the side"
+     "3. Same bottom position from the side",
+     620,
+     331
     ]
    ],
    "kind": "still",
@@ -1029,7 +1084,9 @@
    "img": [
     [
      "s_neckCurl__1.jpg",
-     "Back of the head on a towel against the wall"
+     "Back of the head on a towel against the wall",
+     620,
+     456
     ]
    ],
    "kind": "still",

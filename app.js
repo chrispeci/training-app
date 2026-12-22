@@ -7,7 +7,7 @@ const DOW = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const DAYNAME = { sun: 'Sunday', mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday' };
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const REST_SECONDS = 60;
-const VERSION = 24; // shown at the bottom of Body, so you can tell which version the phone is running
+const VERSION = 25; // shown at the bottom of Body, so you can tell which version the phone is running
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -120,7 +120,7 @@ const mealNote = m => typeof m.note === 'string' ? m.note : (m.note && m.note[pr
 const painClass = v => v == null ? '' : v >= 6 ? 'red' : v >= 3 ? 'amber' : '';
 
 /* ---------- UI state ---------- */
-const S = { view: 'today', date: today(), stack: [], sheet: null, rest: null, mealOpen: {}, lastTop: null };
+const S = { view: 'today', date: today(), stack: [], sheet: null, rest: null, mealOpen: {}, lastTop: null, pageY: null };
 
 /* Remember which dropdowns are open, so re-drawing the screen never closes them. */
 const OPEN = new Set();
@@ -150,9 +150,9 @@ function markDirty(sec) {
 }
 function restoreOpen() { document.querySelectorAll('details').forEach(d => { if (OPEN.has(dkey(d))) d.open = true; }); }
 
-function toast(msg) {
+function toast(msg, ms) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('on');
-  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 1600);
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), ms || 1600);
 }
 
 function applyTheme() {
@@ -164,15 +164,17 @@ function applyTheme() {
 
 /* ---------- render ---------- */
 function render() {
+  if (!P) return;   // the program never loaded: leave the "couldn't load" message up instead of crashing on a tab tap
+  // Read the scroll position before anything is redrawn. Reading it halfway through made every open dropdown replay its arrow animation.
+  const ov = $('#overlay'), prevScroll = ov.scrollTop;
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === S.view));
   $('#view').innerHTML = S.view === 'food' ? viewFood() : S.view === 'body' ? viewBody() : viewToday();
   const top = S.stack[S.stack.length - 1];
-  const ov = $('#overlay');
-  const prevScroll = ov.scrollTop;
   if (top) {
     ov.innerHTML = `<div class="ov-body">${top.type === 'howto' ? viewHowTo(top.ex) : top.type === 'library' ? viewLibrary() : viewSession()}</div>`;
     ov.classList.add('on'); document.body.classList.add('ov-open');
     restoreOpen(); // before restoring the scroll, so the page is its full height again
+    paintRest();   // same reason: the rest bar is part of that height
     if (top.scroll != null) { ov.scrollTop = top.scroll; top.scroll = null; }
     else if (top === S.lastTop) ov.scrollTop = prevScroll;
   } else { ov.classList.remove('on'); ov.innerHTML = ''; document.body.classList.remove('ov-open'); }
@@ -182,6 +184,21 @@ function render() {
   S.lastTop = top || null;
   restoreOpen();
   paintRest();
+  makeTappable();
+  // The page behind a session or a sheet has to be exactly where you left it when you come back. app.css stops a swipe
+  // from dragging it; this is the backstop for a phone that drags it anyway.
+  const covered = !!top || sh.classList.contains('on');
+  if (covered && S.pageY == null) S.pageY = scrollY;
+  document.body.classList.toggle('sheet-open', sh.classList.contains('on'));   // holds the page behind a sheet still
+  if (!covered && S.pageY != null) { if (Math.abs(scrollY - S.pageY) > 1) scrollTo(0, S.pageY); S.pageY = null; }
+}
+
+/* Rows and pictures that are tappable but aren't real buttons (meal rows, the back routine row, how-to pictures,
+   the dimmed area behind a sheet). Phones only trust a tap on something that listens for taps itself: without this,
+   a tap just above the tab bar went to the tab instead, and iPhones can ignore the tap completely. */
+const noTap = () => { };
+function makeTappable() {
+  document.querySelectorAll('[data-act]:not(button):not(a)').forEach(el => { if (!el._tap) { el._tap = true; el.addEventListener('click', noTap); } });
 }
 
 /* ----- Today ----- */
@@ -193,7 +210,7 @@ function viewToday() {
       <button class="arrow" data-act="day" data-n="1" aria-label="Next day">›</button></div>
     <div class="chips">${plan.fastDay ? '<span class="chip acc">Fast day</span>' : ''}
       ${!isToday ? '<button class="chip" data-act="toToday">Back to today</button>' : ''}
-      ${wk === P.block.weeks ? '<span class="chip">Deload week</span>' : ''}</div>`;
+      ${wk === P.block.weeks ? '<span class="chip">Easy week</span>' : ''}</div>`;
   if ((!d.check && k <= today()) || d.editCheck) return head + viewCheck(k, d);  // a future day skips the check so you can see its plan
   return head + viewDay(k, d);
 }
@@ -232,6 +249,7 @@ function viewCheck(k, d) {
 
 function viewDay(k, d) {
   const c = d.check || {}, future = !d.check, plan = planFor(k), flags = kneeFlags(c), stop = flags.length > 0;
+  const off = k > today() ? ' disabled' : '';   // looking ahead: the plan shows, but ticks wait for the day
   const sid = sessionIdFor(k), s = P.sessions[sid], loc = locFor(sid, k);
   const done = d.done || {};
   const parts = [];
@@ -251,7 +269,7 @@ function viewDay(k, d) {
   const rows = timeline.map(t => {
     const tick = (key, label, sub, act, extra) => `<div class="tl ${done[key] ? 'done' : ''}"><div class="t">${esc(t.time)}</div>
       <div class="grow" ${act || ''}><div class="name">${label}</div>${sub ? `<div class="sub">${sub}</div>` : ''}${extra || ''}</div>
-      <button class="tick ${done[key] ? 'on' : ''}" data-act="tick" data-k="${key}" aria-label="Done"></button></div>`;
+      <button class="tick ${done[key] ? 'on' : ''}" data-act="tick" data-k="${key}" aria-label="Done"${off}></button></div>`;
     switch (t.kind) {
       case 'water': return tick('water', 'Water on waking', `${P.food.water.onWakingMl} ml`);
       case 'back': return tick('back', 'Back routine', `${esc(P.blocks.backRoutine.minutes)} min · tap for the list`, 'data-act="sheet" data-s="block" data-b="backRoutine"');
@@ -263,7 +281,7 @@ function viewDay(k, d) {
           ${t.sub ? `<div class="note" style="margin-top:2px">${esc(t.sub)}</div>` : ''}
           ${stop && s.legs ? '<div class="note red">Knee stop signal: skip this one today.</div>' : ''}
           ${swapped && s.morningNote ? `<div class="note amber">${esc(s.morningNote)}</div>` : ''}
-          <div class="acts"><button class="btn ghost sm" data-act="sheet" data-s="change">Change session</button>
+          <div class="acts"><button class="btn ghost sm" data-act="sheet" data-s="change">Change</button>
           <button class="btn sm" data-act="openSession">${fin ? 'Open' : future ? 'View' : 'Start'}</button></div></div></div></div>`;
       }
       case 'meal': {
@@ -281,7 +299,7 @@ function viewDay(k, d) {
           <div class="name">${swapped ? 'Afternoon' : 'Morning'} ${mv === 'ride' ? 'ride' : 'walk'}</div><div class="sub">${M.minutes || 30} min · ${esc(M.note || '')}</div>
           <div class="moverow"><div class="seg">${(M.options || ['walk', 'ride']).map(o => `<button data-act="move" data-val="${o}" class="${mv === o ? 'on' : ''}">${o === 'ride' ? 'Ride' : 'Walk'}</button>`).join('')}</div>
           <button class="link" data-act="swapMove">${swapped ? '↺ Back to normal' : '⇅ Swap with session'}</button></div></div>
-          <button class="tick ${done.walk ? 'on' : ''}" data-act="tick" data-k="walk" aria-label="Done"></button></div>`;
+          <button class="tick ${done.walk ? 'on' : ''}" data-act="tick" data-k="walk" aria-label="Done"${off}></button></div>`;
       }
       case 'ex':
         return tick('ex_' + t.ex, esc(t.title || exName(t.ex)), (t.sub ? esc(t.sub) + ' · ' : '') + 'tap for how-to',
@@ -322,7 +340,7 @@ function viewSession() {
       if (b.note) html += `<p class="note" style="margin:-4px 2px 8px">${esc(b.note)}</p>`;
       let plain = [];
       const flush = () => { if (plain.length) html += `<div class="card" style="padding:2px 14px">${plain.join('')}</div>`; plain = []; };
-      b.items.forEach(it => { if (it.log) { flush(); html += liftCard(k, d, it); } else plain.push(exRow(it, { k, d })); });
+      b.items.forEach(it => { if (it.log) { flush(); html += liftCard(k, d, it, k > today()); } else plain.push(exRow(it, { k, d })); });
       flush();
       return;
     }
@@ -358,14 +376,14 @@ function exRow(item, ctx) {
   const key = item._key || item.ex;
   const swapped = !!(ctx && item.orInstead && ctx.d.swap && ctx.d.swap[key]);
   const it = swapped ? altOf(item) : item;
-  return `<div class="ex"><div class="grow"><div class="name">${esc(exName(it.ex))}</div>
-    <div class="sub">${esc(it.target || '')}${it.note ? ' · ' + esc(it.note) : ''}${it.alternateDays ? ' · Other days: ' + esc(it.alternateDays) : ''}</div>
+  return `<div class="ex">${item.slot ? `<span class="slot">${esc(item.slot)}</span>` : ''}<div class="grow"><div class="name">${esc(exName(it.ex))}</div>
+    <div class="sub">${esc([it.target, it.load, it.note].filter(Boolean).join(' · '))}${it.alternateDays ? ' · Other days: ' + esc(it.alternateDays) : ''}</div>
     ${limitLine(it.ex)}${ctx ? ladderLine(it.ex) : ''}
     ${ctx && item.orInstead ? `<button class="swap" data-act="swap" data-slot="${esc(key)}">${swapped ? '↺ Back to ' + esc(exName(item.ex)) : 'Or instead: ' + esc(exName(item.orInstead.ex)) + ' ' + esc(item.orInstead.target)}</button>` : ''}</div>
     <button class="info" data-act="howto" data-ex="${esc(it.ex)}" aria-label="How to">i</button></div>`;
 }
 
-function liftCard(k, d, item) {
+function liftCard(k, d, item, locked) {
   const slot = item._key || item.slot || item.ex;
   const swapped = item.orInstead && d.swap && d.swap[slot];
   const it = swapped ? altOf(item) : item;
@@ -373,18 +391,20 @@ function liftCard(k, d, item) {
   const loads = settings().loads || {};
   const load = (d.loads && d.loads[slot]) ?? loads[it.ex] ?? loadValue(it.load);
   const unit = it.log === 'seconds' ? 's' : '';
-  const ph = (String(it.target).match(/×\s*(\d+)/) || [])[1] || '';
+  const ph = (String(it.target).match(/×\s*(?:about\s*)?(\d+)/) || [])[1] || '';
+  const off = locked ? ' disabled' : '';
   const n = it.sets || 3;
   const pain = d.pain && d.pain[slot];
-  const boxes = Array.from({ length: n }, (_, i) => `<input class="field" type="number" inputmode="numeric" data-in="set" data-slot="${esc(slot)}" data-i="${i}" data-rest="${it.rest || ''}" value="${esc(sets[i] ?? '')}" placeholder="${esc(ph + unit)}" aria-label="Set ${i + 1}">`).join('');
+  const boxes = Array.from({ length: n }, (_, i) => `<input class="field" type="number" inputmode="numeric" data-in="set" data-slot="${esc(slot)}" data-i="${i}" data-rest="${it.rest || ''}" value="${esc(sets[i] ?? '')}" placeholder="${esc(ph + unit || '–')}" aria-label="Set ${i + 1}"${off}>`).join('');
   const usesLoad = !!('load' in it || loads[it.ex] || (d.loads && d.loads[slot] != null));
-  return `<div class="lift"><div class="head">${item.slot ? `<span class="slot">${esc(item.slot)}</span>` : ''}
+  // what this card is goes on the card itself, so it can be stamped onto the numbers as they're typed (see stamp)
+  return `<div class="lift" data-slot="${esc(slot)}" data-sl="${esc(item.slot || '')}" data-nm="${esc(exName(it.ex))}" data-tg="${esc(it.target)}" data-un="${unit}"><div class="head">${item.slot ? `<span class="slot">${esc(item.slot)}</span>` : ''}
       <div style="flex:1;min-width:0"><div class="name">${esc(exName(it.ex))}</div><div class="sub">${esc(it.target)}${it.rest ? ` · rest ${it.rest} s` : ''}</div>${it.note ? `<div class="note">${esc(it.note)}</div>` : ''}${limitLine(it.ex)}${ladderLine(it.ex)}</div>
       <button class="info" data-act="howto" data-ex="${esc(it.ex)}" aria-label="How to">i</button></div>
-    ${usesLoad ? `<div class="load">Load <input class="field" inputmode="decimal" data-in="load" data-slot="${esc(slot)}" data-ex="${esc(it.ex)}" value="${esc(load)}" placeholder="kg"> kg
+    ${usesLoad ? `<div class="load">Load <input class="field" inputmode="decimal" data-in="load" data-slot="${esc(slot)}" data-ex="${esc(it.ex)}" value="${esc(load)}" aria-label="Load in kg"${off}> kg
       ${it.warmUpSets ? `<span>· Warm up ${esc(it.warmUpSets)}</span>` : ''}</div>` : ''}
     ${it.loadNote && !loads[it.ex] ? `<div class="note">${esc(it.loadNote)}</div>` : ''}
-    <div class="sets">${boxes}<button class="pain ${pain || ''}" data-act="pain" data-slot="${esc(slot)}">${pain === 'amber' ? 'Pain 3–5' : pain === 'red' ? 'Pain 6+' : '+ Pain'}</button></div>
+    <div class="sets">${boxes}<button class="pain ${pain || ''}" data-act="pain" data-slot="${esc(slot)}"${off}>${pain === 'amber' ? 'Pain 3–5' : pain === 'red' ? 'Pain 6+' : '+ Pain'}</button></div>
     ${pain ? `<div class="note ${pain === 'red' ? 'red' : 'amber'}">${esc(P.sessionEnd.painButton[pain])}</div>` : ''}
     ${item.orInstead ? `<button class="swap" data-act="swap" data-slot="${esc(slot)}">${swapped ? '↺ Back to ' + esc(exName(item.ex)) : 'Or instead: ' + esc(exName(item.orInstead.ex)) + ' ' + esc(item.orInstead.target)}</button>` : ''}
   </div>`;
@@ -396,7 +416,7 @@ function viewHowTo(id) {
   let html = `<div class="ov-top"><button class="back" data-act="back" aria-label="Back">‹</button><h1>${esc(exName(id))}</h1></div>`;
   if (h.img && h.img.length) {
     const still = h.kind === 'still';
-    html += `<div class="photos n${h.img.length} ${still ? 'still c' + (h.cols || 1) : ''}">${h.img.map(([f, cap]) => `<figure${still ? ' data-act="bigPhoto"' : ''}><img src="photos/${encodeURIComponent(f)}" alt="${esc(cap)}" loading="lazy"><figcaption>${esc(cap)}</figcaption></figure>`).join('')}</div>`;
+    html += `<div class="photos n${h.img.length} ${still ? 'still c' + (h.cols || 1) : ''}">${h.img.map(([f, cap, w, ht]) => `<figure${still ? ' data-act="bigPhoto"' : ''}><img src="photos/${encodeURIComponent(f)}" alt="${esc(cap)}" loading="lazy"${w && ht ? ` width="${+w}" height="${+ht}" style="aspect-ratio:${+w}/${+ht}"` : ''}><figcaption>${esc(cap)}</figcaption></figure>`).join('')}</div>`;   // a still's size is known up front, so the text below doesn't jump when it loads
     if (still && h.cols === 2) html += `<p class="note" style="margin:0 0 6px">Tap a picture to make it bigger.</p>`;
     if (h.imgNote) html += `<p class="note" style="margin:0 0 10px">${esc(h.imgNote)}</p>`;
     if (h.credit) html += `<p class="credit"><a href="${esc(h.credit[1])}" target="_blank" rel="noopener">${esc(h.credit[0])}</a></p>`;
@@ -451,24 +471,26 @@ function viewFood() {
   const meals = fast ? P.food.meals.fast : P.food.meals.normal;
   const done = d.done || {};
   const water = d.water || 0, target = waterTarget(k);
+  const off = k > today() ? ' disabled' : '';
   let html = `<div class="top"><div style="flex:1"><h1>Food</h1><div class="sub">${esc(short(k))}</div></div>
     <button class="arrow" data-act="day" data-n="-1" aria-label="Previous day">‹</button><button class="arrow" data-act="day" data-n="1" aria-label="Next day">›</button></div>
     <div class="chips"><span class="chip ${fast ? 'acc' : ''}">${fast ? 'Fast day' : 'Normal day'}</span>
-    <button class="chip" data-act="protein">${pr === 'beef' ? 'Beef week' : 'Chicken week'} ⇄</button></div>`;
+    <button class="chip" data-act="protein">${pr === 'beef' ? 'Beef week' : 'Chicken week'} ⇄</button>
+    ${k !== today() ? '<button class="chip" data-act="toToday">Back to today</button>' : ''}</div>`;
   if (fast) html += `<div class="alert warn" style="color:var(--text2)">${esc(P.food.fastDayRule)}</div>`;
   html += `<div class="card"><div class="water"><div class="grow" style="flex:1"><div class="sub">Water</div><span class="num">${(water / 1000).toFixed(1)} L</span> <span class="muted">/ ${(target / 1000).toFixed(1)} L</span></div>
-    <button class="btn ghost sm" data-act="water" data-n="-${P.food.water.tapMl}" aria-label="Undo">−</button>
-    <button class="btn sm" data-act="water" data-n="${P.food.water.tapMl}">+ ${P.food.water.tapMl} ml</button></div>
+    <button class="btn ghost sm" data-act="water" data-n="-${P.food.water.tapMl}" aria-label="Undo"${off}>−</button>
+    <button class="btn sm" data-act="water" data-n="${P.food.water.tapMl}"${off}>+ ${P.food.water.tapMl} ml</button></div>
     <div class="wbar"><i style="width:${Math.min(100, water / target * 100)}%"></i></div></div>`;
   MEALS.filter(m => meals[m]).forEach(m => {
     const meal = meals[m], items = mealItems(meal), mn = mealNote(meal);
     const key = 'meal_' + m;
     html += `<div class="card meal"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1"><h2>${esc(meal.name)}</h2><div class="sub">${esc(meal.time)}</div></div>
-      <button class="tick ${done[key] ? 'on' : ''}" data-act="tick" data-k="${key}" aria-label="Eaten"></button></div>
+      <button class="tick ${done[key] ? 'on' : ''}" data-act="tick" data-k="${key}" aria-label="Eaten"${off}></button></div>
       <div class="items">${items.map(([n, a]) => `<div class="it"><span>${esc(n)}</span><span>${esc(a)}</span></div>`).join('')}</div>${mn ? `<div class="note">${esc(mn)}</div>` : ''}</div>`;
   });
   html += `<div class="card"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b>Creatine</b> <span class="muted">${esc(P.food.creatine)}</span></div>
-    <button class="tick ${done.creatine ? 'on' : ''}" data-act="tick" data-k="creatine" aria-label="Taken"></button></div></div>`;
+    <button class="tick ${done.creatine ? 'on' : ''}" data-act="tick" data-k="creatine" aria-label="Taken"${off}></button></div></div>`;
   const total = fast ? meals.dayTotal : meals.dayTotal[pr];
   html += `<p class="note" style="margin:0 2px 4px">Day: ${esc(total)}</p>`;
   html += saveBtn('food');
@@ -482,7 +504,7 @@ function viewFood() {
   const shopRow = x => Array.isArray(x) ? `<div class="it"><span>${esc(x[0])}</span><span>${esc(x[1] || '')}</span></div>` : `<div class="it"><span>${esc(x)}</span></div>`;
   html += `<details><summary>Shopping list</summary><div class="dd">
       ${sh.lists.filter(forWeek).map(l => `<h3>${esc(l.title)}</h3><div class="rows">${l.items.map(shopRow).join('')}</div>`).join('')}</div></details>
-    <details><summary>Cook plan <span class="sub">· ${ck.sessions.length} cooks a week</span></summary><div class="dd">
+    <details><summary>Cook plan ${ck.summary ? `<span class="sub">· ${esc(ck.summary)}</span>` : ''}</summary><div class="dd">
       <p class="note" style="margin-top:0">${esc(ck.intro)}</p>
       ${ck.sessions.map(c => `<h3>${esc(c.title)} <span class="sub">· ${esc(c.sub)}</span></h3><ol class="plain">${li(c.steps)}</ol>`).join('')}
       <h3>Every night</h3><p class="note" style="margin-top:2px">${esc(ck.nightly)}</p></div></details>`;
@@ -508,7 +530,8 @@ function viewBody() {
   html += `<details><summary>Next up ${next ? `<span class="chip acc" style="margin-left:4px">${esc(next.label)}</span>` : ''}</summary><div class="dd">
     ${appts.length ? appts.map(a => `<div class="ex"><div class="grow"><div class="name">${esc(a.what)}</div><div class="sub">${esc(a.label)}${a.time ? ' · ' + esc(a.time) : ''}${a.note ? '<br>' + esc(a.note) : ''}</div></div></div>`).join('') : '<p class="note">Nothing yet.</p>'}
     <div class="lbl" style="margin-top:12px">Add your own · one per line: date | time | what</div>
-    <textarea class="field" data-in="appts" placeholder="2026-12-03 | 4:00 pm | Physio">${esc(settings().appts || '')}</textarea>${saveBtn('appts')}
+    <textarea class="field" data-in="appts" placeholder="2027-01-13 | 2:00 pm | Dentist">${esc(settings().appts || '')}</textarea>
+    ${badApptLines() ? `<p class="note red">${badApptLines() === 1 ? "1 line can't be read" : badApptLines() + " lines can't be read"}. Start each with the date like 2027-01-13, then | time | what.</p>` : ''}${saveBtn('appts')}
     </div></details>`;
   const list = items => `<ul class="plain">${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`;
   html += `<details class="stop"><summary>Stop and get seen if</summary><div class="dd" style="color:var(--text)">${list(g.kneeStop.items)}<p class="note">${esc(g.kneeStop.note)}</p></div></details>`;
@@ -532,10 +555,13 @@ function viewBody() {
   return html;
 }
 
+const realDate = x => /^\d{4}-\d{2}-\d{2}$/.test(x) && keyOf(parse(x)) === x;   // 2027-02-30 used to show up as 2 March
+const apptLines = () => (settings().appts || '').split('\n').map(l => l.split('|').map(x => x.trim())).filter(p => p.join(''));
+const badApptLines = () => apptLines().filter(p => !realDate(p[0])).length;
 function upcomingAppts() {
   const t = today();
   const fromData = (P.appointments || []).map(a => ({ date: a.date, time: a.time || '', what: a.what, note: a.note || '' }));
-  const extra = (settings().appts || '').split('\n').map(l => l.split('|').map(x => x.trim())).filter(p => /^\d{4}-\d{2}-\d{2}$/.test(p[0]))
+  const extra = apptLines().filter(p => realDate(p[0]))
     .map(([date, time, what]) => ({ date, time: time || '', what: what || '' }));
   return fromData.concat(extra).map(a => ({ ...a, label: short(a.date) })).filter(a => a.date >= t).sort((a, b) => a.date.localeCompare(b.date));
 }
@@ -609,7 +635,7 @@ function viewSheet() {
       <button class="btn" data-act="copyExport">Copy</button>`;
   }
   if (sh.type === 'restore') {
-    return `<h2>Restore</h2><p class="note">Paste a backup. It replaces what's on this phone.</p><textarea class="field mt" id="restoreText"></textarea>
+    return `<h2>Restore</h2><p class="note">Paste a backup. The days in it overwrite the same days on this phone. Everything else stays.</p><textarea class="field mt" id="restoreText"></textarea>
       <button class="btn mt" data-act="restore">Restore</button>`;
   }
   return '';
@@ -623,6 +649,57 @@ function threeHardWarning(k) {
 }
 
 /* ----- Export ----- */
+/* The lifts and the "how was it" line for one logged session. x holds its sets, loads, pain, swap, names and end.
+   Names and targets come from the stamp made when the numbers went in (see stamp), so changing the program later
+   can't put a different exercise's name on old numbers. Numbers under a slot the program no longer has are still sent. */
+function loggedLines(x, sid, k, useProgram) {
+  const out = [], seen = new Set(), names = x.names || {};
+  const line = (slot, label, nm, tg, secs) => {
+    const sets = ((x.sets || {})[slot] || []).filter(v => v !== '' && v != null);
+    const load = (x.loads || {})[slot], pain = (x.pain || {})[slot];
+    if (!sets.length && !pain && load == null) return;
+    out.push(`  ${label ? label + ' ' : ''}${nm}${load ? ' @ ' + load + ' kg' : ''}: ${sets.length ? sets.join(', ') + (secs ? ' s' : '') : 'no sets'}${tg ? ` (target ${tg})` : ''}${pain ? ' · pain ' + (pain === 'red' ? '6+' : '3–5') : ''}`);
+  };
+  if (useProgram) {
+    const alts = [];
+    sessionBlocks(sid, k).forEach(b => b.items.forEach(item => {
+      const slot = item._key || item.slot || item.ex;
+      const swapped = item.orInstead && x.swap && x.swap[slot];
+      if (swapped) alts.push(`${exName(item.orInstead.ex)} (for ${exName(item.ex)})`);
+      if (!item.log) return;
+      seen.add(slot);
+      const it = swapped ? altOf(item) : item, nm = names[slot];
+      line(slot, item.slot || '', nm ? nm.n : exName(it.ex), nm ? nm.t : it.target, nm ? nm.u === 's' : it.log === 'seconds');
+    }));
+    if (alts.length) out.push('  Alternates: ' + alts.join(', '));
+  }
+  [...new Set([...Object.keys(x.sets || {}), ...Object.keys(x.loads || {}), ...Object.keys(x.pain || {})])].filter(slot => !seen.has(slot)).sort().forEach(slot => {
+    const nm = names[slot];
+    if (nm) line(slot, nm.s || '', nm.n, nm.t, nm.u === 's'); else line(slot, '', slot + ' (older program)', '', false);
+  });
+  if (x.end) {
+    const e = x.end;
+    out.push(`  Session ${e.finished ? 'finished' : 'not finished'}${e.soreness ? ' · soreness ' + e.soreness + '/4' : ''}${e.performance ? ' · performance ' + e.performance + '/4' : ''}${e.sauna != null ? ' · sauna ' + (e.sauna ? 'yes' : 'no') : ''}`);
+  }
+  return out;
+}
+
+/* Called whenever something is logged in a session. Stamps the day with the session it was, and the card with what
+   the slot was (name, target), and puts the weight shown on the card into the log with the set even if the Load box
+   was never touched. Before build 25 the weight only reached the export if you had typed in the box that day. */
+function stamp(d, el) {
+  const sid = sessionIdFor(S.date);
+  d.loggedAs = { id: sid, n: P.sessions[sid].name };
+  const card = el && el.closest('.lift');
+  if (!card) return;
+  const slot = card.dataset.slot;
+  d.names = d.names || {};
+  d.names[slot] = { s: card.dataset.sl || '', n: card.dataset.nm, t: card.dataset.tg, u: card.dataset.un || '' };
+  const box = card.querySelector('[data-in=load]');
+  if (box && box.value.trim() !== '' && (d.loads || {})[slot] == null) { d.loads = d.loads || {}; d.loads[slot] = cleanLoad(box.value); }
+}
+const cleanLoad = v => String(v).trim().replace(',', '.');   // 22,5 and 22.5 are the same weight
+
 function exportText() {
   const end = today(), start = addDays(end, -6);
   const lines = [`Training log ${short(start)} – ${short(end)} (${blockOver(end) ? `block ${P.block.number} finished, week ${weekOf(end)} since its start` : weekOf(end) < 1 ? `week before block ${P.block.number}` : `block ${P.block.number}, week ${weekOf(end)}`})`,
@@ -630,33 +707,22 @@ function exportText() {
   for (let i = 0; i < 7; i++) {
     const k = addDays(start, i), d = day(k), plan = planFor(k), sid = sessionIdFor(k), s = P.sessions[sid], loc = locFor(sid, k);
     const has = Object.keys(d).length > 0;
-    lines.push(`${short(k)} · ${s.name}${loc ? ' (' + loc + ')' : ''}${sid !== plan.session ? ' [changed from ' + P.sessions[plan.session].name + ']' : ''}${d.swapMove ? ' [session in the morning]' : ''}${plan.fastDay ? ' · fast day' : ''}`);
+    const as = d.loggedAs;                                   // the session this day was logged as
+    const moved = !!(as && as.id !== sid);                   // the plan for this day has changed since it was logged
+    const older = !as && !!P.meta.planFrom && k < P.meta.planFrom;   // from before this program: today's session names don't apply
+    lines.push(`${short(k)} · ${older ? 'older program' : as ? as.n : s.name}${loc && !moved && !older ? ' (' + loc + ')' : ''}${!moved && !older && sid !== plan.session ? ' [changed from ' + P.sessions[plan.session].name + ']' : ''}${d.swapMove ? ' [session in the morning]' : ''}${plan.fastDay ? ' · fast day' : ''}`);
     if (!has) { lines.push('  Nothing logged', ''); continue; }
     const c = d.check;
     if (c) {
       const f = kneeFlags(c);
       lines.push(`  Morning: woke ${c.wokeAt || '?'}${c.weightKg ? ' · ' + c.weightKg + ' kg' : ''} · back ${c.backPain ?? '?'}/10 · knee ${f.length ? 'FLAG: ' + f.join(', ') : 'clear'}${c.afterPlyos != null ? ' · after plyos/run: ' + (c.afterPlyos ? 'swelling or pain up' : 'fine') : ''}`);
     }
-    const blocks = sessionBlocks(sid, k);
-    const lifts = [];
-    blocks.forEach(b => b.items.filter(it => it.log).forEach(item => {
-      const slot = item._key || item.slot || item.ex;
-      const swapped = item.orInstead && d.swap && d.swap[slot];
-      const it = swapped ? altOf(item) : item;
-      const sets = ((d.sets || {})[slot] || []).filter(v => v !== '' && v != null);
-      const load = (d.loads || {})[slot];
-      const pain = (d.pain || {})[slot];
-      if (!sets.length && !pain && load == null) return;
-      lines.push(`  ${item.slot ? item.slot + ' ' : ''}${exName(it.ex)}${load ? ' @ ' + load + ' kg' : ''}: ${sets.length ? sets.join(', ') + (it.log === 'seconds' ? ' s' : '') : 'no sets'} (target ${it.target})${pain ? ' · pain ' + (pain === 'red' ? '6+' : '3–5') : ''}`);
-      lifts.push(1);
-    }));
-    const alts = [];
-    blocks.forEach(b => b.items.forEach(item => { if (item.orInstead && (d.swap || {})[item._key]) alts.push(`${exName(item.orInstead.ex)} (for ${exName(item.ex)})`); }));
-    if (alts.length) lines.push('  Alternates: ' + alts.join(', '));
-    if (d.end) {
-      const e = d.end;
-      lines.push(`  Session ${e.finished ? 'finished' : 'not finished'}${e.soreness ? ' · soreness ' + e.soreness + '/4' : ''}${e.performance ? ' · performance ' + e.performance + '/4' : ''}${e.sauna != null ? ' · sauna ' + (e.sauna ? 'yes' : 'no') : ''}`);
-    }
+    lines.push(...loggedLines(d, sid, k, !moved && !older));
+    // anything logged under another session that day (the session was changed after logging) is kept and sent too
+    Object.entries(d.bySession || {}).forEach(([psid, x]) => {
+      const pl = loggedLines(x, psid, k, !!P.sessions[psid] && (!x.loggedAs || x.loggedAs.id === psid));
+      if (pl.length) lines.push(`  Also logged, ${x.loggedAs ? x.loggedAs.n : P.sessions[psid] ? P.sessions[psid].name : psid}:`, ...pl.map(l => '  ' + l));
+    });
     const dn = d.done || {};
     const bits = [];
     bits.push(`water ${((d.water || 0) / 1000).toFixed(1)}/${(waterTarget(k) / 1000).toFixed(1)} L`);
@@ -682,17 +748,35 @@ async function copyText(text) {
 }
 
 /* ---------- rest timer ---------- */
-function startRest(sec) { S.rest = Date.now() + (sec || REST_SECONDS) * 1000; paintRest(); }
+/* The rest bar sits above the exercises. Showing or hiding it used to shove everything down or up by its height,
+   right as you reached for the next box (iPhones don't hold the page still by themselves). This runs a change to
+   the bar and then scrolls by exactly the amount things moved, so what you're looking at stays where it is. */
+function holdStill(change) {
+  const ov = $('#overlay'), box = document.getElementById('restbox'), ref = box && box.nextElementSibling;
+  if (!ref) return change();
+  const y = ref.getBoundingClientRect().top;
+  change();
+  const moved = ref.getBoundingClientRect().top - y;
+  if (moved) ov.scrollTop += moved;
+}
+function startRest(sec) { holdStill(() => { S.rest = Date.now() + (sec || REST_SECONDS) * 1000; paintRest(); }); }
 function paintRest() {
   const box = document.getElementById('restbox');
   if (!box) return;
-  if (!S.rest) { box.innerHTML = ''; return; }
-  const left = Math.round((S.rest - Date.now()) / 1000);
+  const left = S.rest ? Math.round((S.rest - Date.now()) / 1000) : 0;
+  if (S.rest && left < -300) { S.rest = null; S.restBuzzed = false; }   // five minutes past done: clear it, nobody's waiting on it
+  if (!S.rest) { if (box.firstChild) box.innerHTML = ''; return; }
   const over = left <= 0, a = Math.abs(left);
-  box.innerHTML = `<div class="rest ${over ? 'over' : ''}"><span>${over ? 'Rest done' : 'Rest'}</span><span class="num">${over ? '+' : ''}${Math.floor(a / 60)}:${pad(a % 60)}</span><button data-act="stopRest">Dismiss</button></div>`;
+  // Built once, then only the words and the clock change. It used to be rebuilt every second, and a tap on Dismiss
+  // that landed during a rebuild was lost.
+  if (!box.firstChild) box.innerHTML = '<div class="rest"><span class="what"></span><span class="num"></span><button data-act="stopRest">Dismiss</button></div>';
+  const bar = box.firstChild;
+  bar.classList.toggle('over', over);
+  bar.querySelector('.what').textContent = over ? 'Rest done' : 'Rest';
+  bar.querySelector('.num').textContent = `${over ? '+' : ''}${Math.floor(a / 60)}:${pad(a % 60)}`;
   if (over && !S.restBuzzed) { S.restBuzzed = true; if (navigator.vibrate) navigator.vibrate([200, 100, 200]); }
 }
-setInterval(() => { if (S.rest) paintRest(); }, 1000);
+setInterval(() => { if (S.rest) holdStill(paintRest); }, 1000);
 
 /* ---------- navigation ---------- */
 function pushOverlay(entry) {
@@ -702,35 +786,52 @@ function pushOverlay(entry) {
 }
 function openSheet(sheet) { S.sheet = sheet; history.pushState({ s: 1 }, ''); render(); }
 window.addEventListener('popstate', () => {
+  leaving = false;
   const top = S.stack[S.stack.length - 1];
   if (top && top.fromSheet) S.stack.pop();
   else if (S.sheet) S.sheet = null;
   else if (S.stack.length) S.stack.pop();
   render();
 });
-const back = () => history.back();
+/* A quick second tap on Back, Finish or a session pick used to go back twice: it closed two screens, or left the app.
+   Now the second tap is ignored until the first has landed, and Back does nothing when nothing is open. */
+let leaving = false;
+const back = () => {
+  if (leaving || (!S.stack.length && !S.sheet)) return;
+  leaving = true; setTimeout(() => { leaving = false; }, 600);
+  history.back();
+};
 
 /* ---------- actions ---------- */
+const isOurs = k => k === 'settings' || k.startsWith('day:');   // the entries this app keeps on the phone
 const ACT = {
   tab(t) { S.view = t.dataset.v; render(); scrollTo(0, 0); },
-  day(t) { S.date = addDays(S.date, +t.dataset.n); render(); },
-  toToday() { S.date = today(); render(); },
+  day(t) { S.date = addDays(S.date, +t.dataset.n); render(); scrollTo(0, 0); },   // the Tomorrow row sits at the bottom: land on the top of the new day
+  toToday() { S.date = today(); render(); scrollTo(0, 0); },
+  reload() { location.reload(); },
   back,
   seg(t) {
     const g = t.parentElement;
     g.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === t));
     const raw = t.dataset.val, val = raw === 'true' ? true : raw === 'false' ? false : isNaN(+raw) ? raw : +raw;
-    if (g.dataset.save) { upd(S.date, d => setPath(d, g.dataset.save, val)); markDirty('session'); }
+    if (g.dataset.save) { upd(S.date, d => { stamp(d); setPath(d, g.dataset.save, val); }); markDirty('session'); }
   },
   saveCheck() {
     const c = {};
+    let bad = null;
     document.querySelectorAll('#view [data-f]').forEach(el => {
       const f = el.dataset.f;
       if (el.classList.contains('seg')) c[f] = el.querySelector('.on').dataset.val === 'true';
       else if (el.type === 'range') c[f] = +el.value;
       else if (el.type === 'time') { const [h, m] = el.value.split(':'); c[f] = el.value ? `${+h}:${m}` : ''; }
-      else c[f] = el.value === '' ? null : el.value;
+      else {
+        // a number that can't be right (90..4, or 904 for 90.4) used to be dropped or saved without a word
+        const def = P.morningCheck.fields.find(x => x.id === f) || {}, v = parseFloat(el.value);
+        if ((el.validity && el.validity.badInput) || (el.value !== '' && (!Number.isFinite(v) || (def.min != null && v < def.min) || (def.max != null && v > def.max)))) bad = bad || [el, def];
+        c[f] = el.value === '' ? null : el.value;
+      }
     });
+    if (bad) { toast(`Check the ${(bad[1].label || 'number').toLowerCase()}`, 2500); bad[0].focus(); return; }
     upd(S.date, d => { d.check = c; delete d.editCheck; });
     render(); scrollTo(0, 0);
   },
@@ -757,8 +858,24 @@ const ACT = {
   video() { S.stack[S.stack.length - 1].video = true; const ov = $('#overlay'); S.stack[S.stack.length - 1].scroll = ov.scrollTop; render(); },
   sheet(t) { openSheet({ type: t.dataset.s, b: t.dataset.b }); },
   pickSession(t) {
-    const id = t.dataset.id;
-    upd(S.date, d => { if (id === planFor(S.date).session) delete d.session; else d.session = id; });
+    const id = t.dataset.id, k = S.date, old = sessionIdFor(k);
+    if (id !== old) upd(k, d => {
+      // What you logged belongs to the session you logged it in. Park it under that session and bring back anything
+      // logged earlier under the new one. Before build 25 the numbers stayed put and showed up under the new session's exercises.
+      const mine = ['sets', 'loads', 'pain', 'swap', 'end', 'names', 'loggedAs'], park = {};
+      mine.forEach(f => { if (d[f] != null) { park[f] = d[f]; delete d[f]; } });
+      if (d.saved && d.saved.session != null) { park.saved = d.saved.session; delete d.saved.session; }
+      d.bySession = d.bySession || {};
+      if (Object.keys(park).length) d.bySession[old] = park; else delete d.bySession[old];
+      const mineNow = d.bySession[id];
+      if (mineNow) {
+        mine.forEach(f => { if (mineNow[f] != null) d[f] = mineNow[f]; });
+        if (mineNow.saved != null) { d.saved = d.saved || {}; d.saved.session = mineNow.saved; }
+        delete d.bySession[id];
+      }
+      if (!Object.keys(d.bySession).length) delete d.bySession;
+      if (id === planFor(k).session) delete d.session; else d.session = id;
+    });
     back();
   },
   loc(t) {
@@ -769,7 +886,7 @@ const ACT = {
   },
   pain(t) {
     const slot = t.dataset.slot;
-    upd(S.date, d => { d.pain = d.pain || {}; const c = d.pain[slot]; d.pain[slot] = !c ? 'amber' : c === 'amber' ? 'red' : null; if (!d.pain[slot]) delete d.pain[slot]; });
+    upd(S.date, d => { stamp(d, t); d.pain = d.pain || {}; const c = d.pain[slot]; d.pain[slot] = !c ? 'amber' : c === 'amber' ? 'red' : null; if (!d.pain[slot]) delete d.pain[slot]; });
     markDirty('session');
     const ov = $('#overlay'); S.stack[S.stack.length - 1].scroll = ov.scrollTop; render();
   },
@@ -779,10 +896,10 @@ const ACT = {
     const ov = $('#overlay'); S.stack[S.stack.length - 1].scroll = ov.scrollTop; render();
   },
   finish() {
-    upd(S.date, d => { d.end = d.end || {}; d.end.finished = true; d.saved = d.saved || {}; d.saved.session = true; });
+    upd(S.date, d => { stamp(d); d.end = d.end || {}; d.end.finished = true; d.saved = d.saved || {}; d.saved.session = true; });
     S.rest = null; toast('Session saved'); back();
   },
-  stopRest() { S.rest = null; S.restBuzzed = false; paintRest(); },
+  stopRest() { holdStill(() => { S.rest = null; S.restBuzzed = false; paintRest(); }); },
   water(t) { upd(S.date, d => { d.water = Math.max(0, (d.water || 0) + +t.dataset.n); }); markDirty('food'); render(); },
   protein() { const s = settings(); s.protein = protein() === 'beef' ? 'chicken' : 'beef'; s.proteinSince = P.food.protein.since; LS.set('settings', s); render(); },
   move(t) { const v = t.dataset.val; upd(S.date, d => { d.move = v; }); setSetting('move', v); markDirty('today'); render(); },
@@ -790,30 +907,50 @@ const ACT = {
   runStage(t) { setSetting('runStage', t.dataset.val); render(); },
   theme(t) { setSetting('theme', t.dataset.val); applyTheme(); render(); },
   async update() {
-    toast('Updating…');
+    if (ACT.update.busy) return;   // a second tap while it's working would start a second update
+    ACT.update.busy = true; setTimeout(() => { ACT.update.busy = false; }, 15000);
+    toast('Updating…', 12000);
     try {
       if (navigator.onLine === false) throw new Error('offline');
-      const regs = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistrations() : [];
-      // r.update() really goes to the network (the offline cache can't answer it), so it fails when there's no connection.
-      // Only after it works is the saved copy dropped. Before build 20 an Update with no signal wiped the offline copy and left a blank page.
-      await Promise.all(regs.map(r => r.update()));
-      await Promise.all(['./', 'index.html', 'app.css', 'app.js', 'sw.js', 'data/program.json', 'data/howto.json'].map(u => fetch(u, { cache: 'reload' }).catch(() => { })));
-      await Promise.all(regs.map(r => r.unregister()));
-      if (window.caches) { const keys = await caches.keys(); await Promise.all(keys.map(k => caches.delete(k))); }
-    } catch (e) { toast('No connection. Update when you\'re back online.'); return; }
+      // Fetch every app file straight from the server. The ?fresh mark makes the request skip the offline copy and the
+      // browser's own short-term cache. The new files go into the offline copy, then the app reloads from it.
+      // Nothing is thrown away first, so an update that fails leaves the app exactly as it was.
+      // (Before build 25 this dropped the offline copy and reloaded without it, and a second Update within about
+      // ten minutes could bring back the older script.)
+      const mark = '?fresh=' + Date.now();
+      const files = ['./', 'index.html', 'app.css', 'app.js', 'data/program.json', 'data/howto.json'];
+      const got = await Promise.all(files.map(async u => {
+        const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 10000);
+        try {
+          const res = await fetch(u + mark, { cache: 'reload', signal: ctl.signal });
+          if (!res.ok) throw new Error('http ' + res.status);
+          return [new URL(u, location.href).href, res];
+        } finally { clearTimeout(timer); }
+      }));
+      if (window.caches) {
+        for (const name of (await caches.keys()).filter(x => x.startsWith('training-v'))) {
+          const cache = await caches.open(name);
+          await Promise.all(got.map(([url, res]) => cache.put(url, res.clone())));
+        }
+      }
+      // refresh the browser's own copies too (matters only if the offline helper isn't running yet), then pick up a new helper if there is one
+      await Promise.all(files.map(u => fetch(u, { cache: 'reload' }).catch(() => { })));
+      if ('serviceWorker' in navigator) { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.update().catch(() => { }))); }
+    } catch (e) { ACT.update.busy = false; toast('No connection. Update when you\'re back online.', 2500); return; }
+    try { sessionStorage.setItem('justUpdated', '1'); } catch (e) { }
     location.reload();
   },
   async copyExport() { toast(await copyText(exportText()) ? 'Copied. Paste it into the chat.' : 'Select the text and copy it'); },
   async backup() {
-    const all = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); all[k] = localStorage.getItem(k); }
+    const all = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (isOurs(k)) all[k] = localStorage.getItem(k); }
     toast(await copyText(JSON.stringify(all)) ? 'Backup copied. Save it somewhere safe.' : 'Copy failed');
   },
   restore() {
     try {
       const all = JSON.parse($('#restoreText').value);
       // a real backup is an object of saved entries; valid-looking junk (a number, a list, {}) used to say "Restored"
-      if (!all || typeof all !== 'object' || Array.isArray(all) || !Object.keys(all).some(k => k === 'settings' || k.startsWith('day:'))) throw new Error('not a backup');
-      Object.entries(all).forEach(([k, v]) => localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)));
+      if (!all || typeof all !== 'object' || Array.isArray(all) || !Object.keys(all).some(isOurs)) throw new Error('not a backup');
+      Object.entries(all).filter(([k]) => isOurs(k)).forEach(([k, v]) => localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)));
       toast('Restored'); back(); applyTheme();
     } catch (e) { toast("That doesn't look like a backup"); }
   }
@@ -837,12 +974,13 @@ document.addEventListener('input', e => {
   if (kind === 'note') { upd(S.date, d => { d.notes = t.value; }); markDirty('today'); }
   if (kind === 'appts') { setSetting('appts', t.value); markDirty('appts'); }
   if (kind === 'load') {
-    upd(S.date, d => { d.loads = d.loads || {}; d.loads[t.dataset.slot] = t.value; });
-    const s = settings(); s.loads = s.loads || {}; if (t.value) s.loads[t.dataset.ex] = t.value; LS.set('settings', s);
+    const v = cleanLoad(t.value);
+    upd(S.date, d => { d.loads = d.loads || {}; d.loads[t.dataset.slot] = v; stamp(d, t); });
+    const s = settings(); s.loads = s.loads || {}; if (v) s.loads[t.dataset.ex] = v; LS.set('settings', s);
     markDirty('session');
   }
   if (kind === 'set') {
-    upd(S.date, d => { d.sets = d.sets || {}; const a = d.sets[t.dataset.slot] = d.sets[t.dataset.slot] || []; a[+t.dataset.i] = t.value; });
+    upd(S.date, d => { d.sets = d.sets || {}; const a = d.sets[t.dataset.slot] = d.sets[t.dataset.slot] || []; a[+t.dataset.i] = t.value; stamp(d, t); });
     markDirty('session');
   }
 });
@@ -854,10 +992,11 @@ document.addEventListener('change', e => {
 /* ---------- start ---------- */
 async function boot() {
   try {
-    const [p, h] = await Promise.all([fetch('data/program.json').then(r => r.json()), fetch('data/howto.json').then(r => r.json())]);
+    // no-cache: always check with the server (the offline helper answers with the saved copy when there's no signal)
+    const [p, h] = await Promise.all(['data/program.json', 'data/howto.json'].map(u => fetch(u, { cache: 'no-cache' }).then(r => r.json())));
     P = p; H = h;
   } catch (e) {
-    $('#view').innerHTML = '<div class="alert">Couldn\'t load the program. Check your connection and reopen the app.</div>';
+    $('#view').innerHTML = '<div class="alert">Couldn\'t load the program. Check your connection.</div><button class="btn" data-act="reload">Try again</button>';
     return;
   }
   // One-off tidy for the new program (data 12): old starting weights and home/gym picks no longer apply.
@@ -873,6 +1012,7 @@ async function boot() {
   // roll the date over if the app stays open past midnight
   document.addEventListener('visibilitychange', () => { if (!document.hidden && S.date < today() && !S.stack.length) { S.date = today(); render(); } });
   render();
+  try { if (sessionStorage.getItem('justUpdated')) { sessionStorage.removeItem('justUpdated'); toast(`Up to date · version ${VERSION}`, 2500); } } catch (e) { }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => { });
   // Save every exercise picture on the phone in the background, so they show at the gym without signal.
   setTimeout(() => { if (navigator.onLine === false) return; Object.values(H.exercises).forEach(e => (e.img || []).forEach(([f]) => fetch('photos/' + encodeURIComponent(f)).catch(() => { }))); }, 5000);

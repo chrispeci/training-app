@@ -8,9 +8,10 @@
    "claude/meal-plan.md v4.0",
    "claude/health-admin.md (22 Dec 2026)"
   ],
-  "dataVersion": 13,
+  "dataVersion": 14,
   "updated": "2026-12-22",
-  "status": "dataVersion 13 (22 Dec 2026), build 24. New program: Upper A, Lower A, L-sit day, Upper B, Lower B, muscle-up day, boxing, all in supersets, on fixed days from Mon 28 Dec (Block 2). This week is shifted a day through overrides, with no hops or jogs (blocks with startsOn). Default day: morning walk or ride, session in the afternoon, with a swap button. Handstand ladder removed. Sauna stretches added. Hops and jogs are inside the bonus-day sessions. How-tos are three bullets plus stills. Normal days are the simple bowl twice (meal-plan.md v4.0, approved 22 Dec). Fast days are still the old ones and are the next job."
+  "status": "dataVersion 14 (22 Dec 2026), build 25. New program: Upper A, Lower A, L-sit day, Upper B, Lower B, muscle-up day, boxing, all in supersets, on fixed days from Mon 28 Dec (Block 2). This week is shifted a day through overrides, with no hops or jogs (blocks with startsOn). Default day: morning walk or ride, session in the afternoon, with a swap button. Handstand ladder removed. Sauna stretches added. Hops and jogs are inside the bonus-day sessions. How-tos are three bullets plus stills. Normal days are the simple bowl twice (meal-plan.md v4.0, approved 22 Dec). Fast days are still the old ones and are the next job.",
+  "planFrom": "2026-12-22"
  },
  "block": {
   "number": 2,
@@ -1795,7 +1796,7 @@
       ],
       [
        "Hot sauce",
-       "as much as you like"
+       "any amount"
       ]
      ],
      "chicken": [
@@ -1813,7 +1814,7 @@
       ],
       [
        "Hot sauce",
-       "as much as you like"
+       "any amount"
       ]
      ],
      "note": {
@@ -1839,7 +1840,7 @@
       ],
       [
        "Hot sauce",
-       "as much as you like"
+       "any amount"
       ]
      ],
      "chicken": [
@@ -1857,7 +1858,7 @@
       ],
       [
        "Hot sauce",
-       "as much as you like"
+       "any amount"
       ]
      ],
      "note": {
@@ -2167,7 +2168,8 @@
      "use": "Fast-day salmon. Make it Sunday; half on Wed, half on Fri.",
      "text": "2 tbsp soy sauce, 2 tbsp honey, 1 crushed garlic clove, 1 tsp grated ginger. Brush on the salmon before it goes in the oven."
     }
-   ]
+   ],
+   "summary": "Sunday and Thursday night"
   }
  },
  "morningCheck": {
@@ -2182,7 +2184,9 @@
     "id": "weightKg",
     "label": "Weight",
     "type": "number",
-    "unit": "kg"
+    "unit": "kg",
+    "min": 40,
+    "max": 200
    },
    {
     "id": "backPain",
@@ -2292,8 +2296,8 @@
   {
    "date": "2026-12-31",
    "time": "",
-   "what": "Medicare physio visits reset tomorrow",
-   "note": "3 of 5 left this year. Bryce cleared the knee and signed off the hops and jogs on 22 Dec.",
+   "what": "Medicare physio visits reset on 1 Jan",
+   "note": "Last day to use this year's: 3 of 5 left. Bryce cleared the knee and signed off the hops and jogs on 22 Dec.",
    "area": "knee"
   },
   {
