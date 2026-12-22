@@ -1,45 +1,72 @@
-"""The real upgrade: a phone running the live build 24 (with its offline copy and pictures) meets build 25 on the server."""
+"""The real upgrade: a phone running an older published build (with its offline copy, pictures and log) meets the current build.
+From build 27 (what was live before build 28): the offline helper, sw.js, is the same file, so nothing new installs.
+From build 24 (the last one before the offline copy was reworked): its helper is replaced.
+    python3 tests/test_upgrade.py        # all four once
+    python3 tests/test_upgrade.py 5      # the two build 27 runs five times over (the stall this guards against came and went)"""
 import os
 HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.dirname(HERE); OUT=os.path.join(HERE,'out'); os.makedirs(OUT,exist_ok=True)
-import shutil, re, sys, os, subprocess, datetime
+import shutil, re, sys, os, subprocess, datetime, threading, time
 from hunt_lib import *
 NEW=ROOT
-def run(label, port, how):
+STATE="Promise.all([navigator.serviceWorker.getRegistration().then(r=>r?[r.installing&&'installing',r.waiting&&'waiting',r.active&&('active:'+r.active.state)].filter(Boolean).join(' + '):'none'), caches.keys()]).then(x=>x[0]+' | '+x[1].sort().join(','))"
+def run(label, port, how, commit='706358a', old=27, res=None):
     tmp=f'/tmp/upg_{port}'; shutil.rmtree(tmp,ignore_errors=True); os.makedirs(tmp)
-    subprocess.run(f'cd {NEW} && git archive 4009aaf | tar -x -C {tmp}',shell=True,check=True)      # build 24 as published
+    subprocess.run(f'cd {NEW} && git archive {commit} | tar -x -C {tmp}',shell=True,check=True)      # the old build, as it was published
+    same_helper=subprocess.run(f'cd {NEW} && git diff --quiet {commit} -- sw.js',shell=True).returncode==0
     log=f'/tmp/upg_{port}.log'; open(log,'w').close()
-    today=datetime.date.today().isoformat()
-    a=App(when=None,seed={'day:'+today:json.dumps({'check':{'wokeAt':'6:00','backPain':1},'notes':'keep me','sets':{'1B':['8']}})},sw='allow',port=port,root=tmp,cmd=[sys.executable,os.path.join(HERE,'serve_like_pages.py'),str(port),tmp,log]); pg=a.pg
+    today=datetime.date.today().isoformat(); tomorrow=(datetime.date.today()+datetime.timedelta(days=1)).isoformat()
+    a=App(when=None,seed={'day:'+today:json.dumps({'check':{'wokeAt':'6:00','backPain':1},'notes':'keep me','sets':{'1B':['8']}}),
+              'day:'+tomorrow:json.dumps({'notes':'typed on a future day','session':'boxing','swapMove':True,'move':'ride'})},   # what builds up to 27 let you do on a day ahead
+          sw='allow',port=port,root=tmp,cmd=[sys.executable,os.path.join(HERE,'serve_like_pages.py'),str(port),tmp,log]); pg=a.pg
     out=[]
+    def report(done=True):
+        print(f'--- {label}'); [print('  ','ok  ' if o[1] else 'FAIL', o[0], '' if o[1] else o[2:]) for o in out]
+        if not done: print('   STOPPED HERE: the page never came back')
+        sys.stdout.flush()
+        if res is not None: res.append(done and all(o[1] for o in out))
     pg.wait_for_function("navigator.serviceWorker.controller", timeout=20000)
-    out.append(('starts on build 24', a.ev('VERSION')==24))
+    out.append((f'starts on build {old}', a.ev('VERSION')==old, a.ev('VERSION')))
     total=len(os.listdir(tmp+'/photos'))
     def pics(): return a.ev("(async()=>{let m=0; for (const k of await caches.keys()) m=Math.max(m,(await (await caches.open(k)).keys()).filter(r=>r.url.includes('/photos/')).length); return m})()")
     for _ in range(60):
         if pics()>=total: break
         pg.wait_for_timeout(500)
-    out.append((f'build 24 has all {total} pictures saved', pics()>=total, pics()))
-    # publish build 25
+    out.append((f'build {old} has all {total} pictures saved', pics()>=total, pics()))
+    # publish the current build
     subprocess.run(f"cd {NEW} && tar -c --exclude=.git . | tar -x -C {tmp}",shell=True,check=True); open(log,'w').close()
-    for f in ('app.js','index.html','sw.js','app.css','data/program.json','data/howto.json'): t=__import__('time').time()+5; os.utime(tmp+'/'+f,(t,t))
+    for f in ('app.js','index.html','sw.js','app.css','data/program.json','data/howto.json'): t=time.time()+5; os.utime(tmp+'/'+f,(t,t))
     if how=='reopen':
         pg.reload()
     else:
         pg.locator('#tabs [data-v=body]').tap(); a.ev("window.__old=1"); pg.locator('[data-act=update]').tap()
         pg.wait_for_function("!window.__old && typeof VERSION!=='undefined' && document.querySelector('#view h1')", timeout=30000)
-    pg.wait_for_selector('#view h1'); out.append(('shows build 27 straight away', a.ev('VERSION')==27, a.ev('VERSION')))
-    pg.wait_for_function("navigator.serviceWorker.controller && caches.keys().then(k=>k.includes('training-v23') && !k.includes('training-v20'))", timeout=30000)
+    pg.wait_for_selector('#view h1'); out.append((f'shows build {VER} straight away', a.ev('VERSION')==VER, a.ev('VERSION')))
+    if how!='reopen' and old>=25: pg.wait_for_timeout(150); out.append(('says it is up to date', f'Up to date · version {VER}' in a.text('#toast'), a.text('#toast')))   # build 24's Update had no such message to hand over
+    if same_helper:
+        # Same sw.js, so the helper that is already running carries on. A new one taking over while the app is open is what
+        # stalled the next reopen (build 27 phone, sw.js changed, Update, reopen within the minute: blank screen, in Chrome).
+        pg.wait_for_timeout(1200); st=a.ev(STATE)
+        out.append(('the offline helper is left alone: nothing new installs', st==f'active:activated | training-photos-1,{CACHE_NAME}', st))
+        t0=time.time()
+        try: pg.reload(timeout=15000); pg.wait_for_selector('#view h1',timeout=5000)
+        except Exception: out.append(('reopened straight after: opens', False, 'no page after 15 s')); a.srv.terminate(); return report(False)
+        out.append(('reopened straight after: opens at once', a.ev('VERSION')==VER and time.time()-t0<3, f'{time.time()-t0:.1f} s'))
+    pg.wait_for_function("navigator.serviceWorker.controller && caches.keys().then(k=>k.includes('%s') && k.filter(x=>x.startsWith('training-v')).length===1)"%CACHE_NAME, timeout=30000)
     pg.wait_for_timeout(9000)   # the background picture download (if it's needed at all) starts 5 s after opening
     for _ in range(60):
         if pics()>=total: break
         pg.wait_for_timeout(500)
-    out.append((f'build 25 has all {total} pictures saved', pics()>=total, pics()))
+    out.append((f'build {VER} has all {total} pictures saved', pics()>=total, pics()))
     asked=sum(1 for l in open(log) if '/photos/' in l)
-    if how=='reopen': out.append(('pictures carried over, none downloaded again', asked==0, asked))
-    else: out.append(('pictures are all back (the old Update wipes them, so they download once more)', True, asked))
+    if how=='reopen' or old>=25: out.append(('pictures carried over, none downloaded again', asked==0, asked))
+    else: out.append(('pictures are all back (the build 24 Update wipes them, so they download once more)', True, asked))
+    fut=json.loads(a.ev(f"localStorage.getItem('day:{tomorrow}')") or 'null')
+    out.append(('tomorrow is back on the plan, its note kept', fut=={'notes':'typed on a future day'}, fut))
     out.append(('log kept', 'keep me' in a.ev(f"localStorage.getItem('day:{today}')")))
-    a.ctx.set_offline(True); pg.reload(); pg.wait_for_selector('#view h1')
-    out.append(('offline: opens on build 27', a.ev('VERSION')==27))
+    a.ctx.set_offline(True)
+    try: pg.reload(timeout=15000); pg.wait_for_selector('#view h1',timeout=5000)
+    except Exception: out.append(('offline: opens', False, 'no page after 15 s')); a.srv.terminate(); return report(False)
+    out.append((f'offline: opens on build {VER}', a.ev('VERSION')==VER))
     pg.locator('[data-act=openSession]').tap(); pg.wait_for_selector('#overlay.on')
     bad=[]
     for ex in a.ev("[...new Set([...document.querySelectorAll('#overlay [data-act=howto]')].map(b=>b.dataset.ex))]"):
@@ -48,12 +75,27 @@ def run(label, port, how):
         if b: bad.append((ex,b))
         a.ev("()=>{S.stack.pop(); render();}")
     out.append(('offline: every picture in the session shows', not bad, bad[:3]))
-    ex=a.ev('exportText()'); out.append(('a set logged in build 24 still exports', '1B Bench press' in ex and ': 8' in ex, [l for l in ex.split('\n') if '1B' in l]))
+    ex=a.ev('exportText()'); out.append((f'a set logged in build {old} still exports', '1B Bench press' in ex and ': 8' in ex, [l for l in ex.split('\n') if '1B' in l]))
     a.ctx.set_offline(False)
     errs=[e for e in a.errs if 'fonts' not in e and 'ERR_INTERNET_DISCONNECTED' not in e and '403' not in e]
-    a.close()
-    print(f'--- {label}'); [print('  ','ok  ' if o[1] else 'FAIL', o[0], '' if o[1] else o[2:]) for o in out]; print('   picture requests after the upgrade:',asked,'| errors:',errs[:4])
-    return all(o[1] for o in out)
-r1=run('build 24 phone, app simply reopened', 8871, 'reopen')
-r2=run('build 24 phone, Update button pressed', 8872, 'button')
-print('ALL OK' if r1 and r2 else 'SOME FAILED')
+    out.append(('no errors on the way', not errs, errs[:4]))
+    a.close(); report()
+def guarded(*args, **kw):
+    """A stalled page can hang the browser driver itself, so each run gets its own thread and a time limit."""
+    res=[]; th=threading.Thread(target=run,args=args,kwargs=dict(kw,res=res),daemon=True); th.start(); th.join(170)
+    if th.is_alive() and not res: print(f'--- {args[0]}\n   FAIL: still stuck after 170 s'); sys.stdout.flush(); return False
+    return bool(res and res[0])
+if __name__=='__main__':
+    n=int(sys.argv[1]) if len(sys.argv)>1 else 0
+    r=[]
+    if n:
+        for i in range(n):
+            r.append(guarded(f'build 27 phone, Update button pressed (run {i+1})', 8880+2*i, 'button'))
+            r.append(guarded(f'build 27 phone, app simply reopened (run {i+1})', 8881+2*i, 'reopen'))
+    else:
+        r=[guarded('build 27 phone, app simply reopened', 8873, 'reopen'),
+           guarded('build 27 phone, Update button pressed', 8874, 'button'),
+           guarded('build 24 phone, app simply reopened', 8871, 'reopen', '4009aaf', 24),
+           guarded('build 24 phone, Update button pressed', 8872, 'button', '4009aaf', 24)]
+    print('ALL OK' if all(r) else 'SOME FAILED'); sys.stdout.flush()
+    os._exit(0 if all(r) else 1)

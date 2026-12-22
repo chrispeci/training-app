@@ -1,6 +1,6 @@
 import os
 HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.dirname(HERE); OUT=os.path.join(HERE,'out'); os.makedirs(OUT,exist_ok=True)
-import json, subprocess, time, sys
+import json, subprocess, time, sys, re as _re
 from playwright.sync_api import sync_playwright
 srv=subprocess.Popen([sys.executable,'-m','http.server','8765','--bind','127.0.0.1'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1)
 errs=[]; checks=[]
@@ -33,19 +33,21 @@ try:
     ok('migration cleared old leg loads', 'legPress' not in st['loads'] and 'trapBarDeadlift' not in st['loads'] and st['loads'].get('benchPress')=='80' and 'loc' not in st)
     ok('today is 22 Dec', '22 Dec' in pg.inner_text('#view'))
     pg.click('[data-act=saveCheck]'); pg.wait_for_selector('.sess')
-    t=pg.inner_text('#view'); ok('today shows Upper A, walk, swap, shifted-week note', all(x in t for x in ['Upper A','Morning walk','Swap with session','shifted a day']), t[:300])
+    t=pg.inner_text('#view'); ok('today shows Upper A, walk, swap', all(x in t for x in ['Upper A','Morning walk','Swap with session']), t[:300])
     pg.screenshot(path=OUT+'/shot_today.png')
     # walk/ride + swap
     pg.click('[data-act=move][data-val=ride]'); ok('ride picked','Morning ride' in pg.inner_text('#view'))
     pg.click('[data-act=swapMove]'); t=pg.inner_text('#view'); ok('swap puts ride in the afternoon','Afternoon ride' in t and t.index('Upper A')<t.index('Afternoon ride'))
     pg.click('[data-act=swapMove]'); pg.click('[data-act=move][data-val=walk]'); t=pg.inner_text('#view'); ok('swap back','Morning walk' in t and t.index('Morning walk')<t.index('Upper A'))
+    # Lower A swapped to the morning shows the trap-bar warning (done on today: days ahead are view-only)
+    pg.click('[data-act=sheet][data-s=change]'); pg.click('[data-act=pickSession][data-id=lowerA]'); pg.wait_for_selector('#sheet:not(.on)',state='attached'); pg.click('[data-act=swapMove]')
+    ok('leg day morning warning','wait 1–2 hours' in pg.inner_text('#view')); pg.click('[data-act=swapMove]')
+    pg.click('[data-act=sheet][data-s=change]'); pg.click('[data-act=pickSession][data-id=upperA]'); pg.wait_for_selector('#sheet:not(.on)',state='attached')
     expected={'2026-12-22':'Upper A','2026-12-23':'Lower A','2026-12-24':'L-sit day','2026-12-25':'Upper B','2026-12-26':'Lower B','2026-12-27':'Easy day','2026-12-28':'Upper A','2026-12-29':'Lower A','2026-12-30':'L-sit day','2026-12-31':'Upper B','2027-01-01':'Lower B','2027-01-02':'Muscle-up day','2027-01-03':'Boxing'}
     seen_ex=set(); imgs_bad=[]; stills_seen=set(); STILLS={'pikePushUpRaised','lSitTuck','seatedLegLift','scapPressDown','elephantWalk','copenhagenPlank','archerPushUp','muscleUpNegative','suitcaseCarry','neckCurl','boxSitToStand'}
     for i,(k,name) in enumerate(expected.items()):
         pg.evaluate("k=>{S.date=k; S.stack=[]; S.sheet=null; render();}",k)
         t=pg.inner_text('#view'); ok(f'{k} is {name}', name in t, t[:120])
-        if i==1:  # Lower A swapped to the morning shows the trap-bar warning
-            pg.click('[data-act=swapMove]'); ok('leg day morning warning','wait 1–2 hours' in pg.inner_text('#view')); pg.click('[data-act=swapMove]')
         pg.click('[data-act=openSession]'); pg.wait_for_selector('#overlay.on')
         pg.evaluate("document.querySelectorAll('#overlay details').forEach(d=>d.open=true)")
         o=pg.inner_text('#overlay'); fcheck('session '+k)
@@ -89,16 +91,21 @@ try:
     pg.click('[data-act=protein]'); ft=pg.inner_text('#view'); ok('beef week','Beef mince tub' in ft and 'Chicken breast' not in ft); pg.click('[data-act=protein]')
     od=json.loads(pg.evaluate("localStorage.getItem('day:2026-12-16')")); ok('old food note moved',od['notes']=='old day\nFood: pizza' and 'foodExtra' not in od,od)
     pg.evaluate("()=>{S.view='today';S.date='2026-12-22';render();}"); ok('one notes box on today',pg.locator('#view textarea').count()==1 and 'ADDITIONAL NOTES' in pg.inner_text('#view').upper()); pg.fill('[data-in=note]','one box test'); ok('note exported','Notes: one box test' in pg.evaluate("exportText()")); fcheck('food')
-    pg.evaluate("()=>{S.view='body'; render();}"); bt=pg.inner_text('#view'); fcheck('body'); ok('body tab','Hops + jogs' in bt and 'Version 27' in bt and 'Plyos' not in bt)
-    import re as _re
+    _v=str(pg.evaluate('VERSION')); pg.evaluate("()=>{S.view='body'; render();}"); bt=pg.inner_text('#view'); fcheck('body'); ok('body tab','Hops + jogs' in bt and ('Version '+_v) in bt and 'Plyos' not in bt)
     _ix=open(ROOT+'/index.html').read(); _sw=open(ROOT+'/sw.js').read(); _v=str(pg.evaluate('VERSION'))
-    ok('build number is the same everywhere', _re.search(r'name="app-version" content="(\d+)"',_ix).group(1)==_v and _re.findall(r'app\.(?:css|js)\?v=(\d+)',_ix)==[_v,_v] and int(_re.search(r"training-v(\d+)",_sw).group(1))==int(_v)-4, (_v,_re.findall(r'\?v=(\d+)',_ix),_re.search(r"training-v(\d+)",_sw).group(1)))
+    ok('build number is the same everywhere', _re.search(r'name="app-version" content="(\d+)"',_ix).group(1)==_v and _re.findall(r'app\.(?:css|js)\?v=(\d+)',_ix)==[_v,_v], (_v,_re.findall(r'\?v=(\d+)',_ix)))
+    import hashlib as _hl
+    # sw.js is left exactly as it is from build to build (see README: "The offline helper"). Any change to it, even a comment,
+    # makes every phone install a new helper while the app is open, and that swap is the one thing that has stalled a reload.
+    ok('sw.js untouched since build 27', _hl.sha256(_sw.encode()).hexdigest()=='0fda488ddb91978b3c33e5df4a4c866b29d5b0bfd14298be836adfe72068f32c', 'read README "The offline helper" before changing it')
     ex=pg.evaluate("exportText()"); ok('export runs with old days','Upper A' in ex and 'jog stage a' in ex and 'week before block 2' in ex, ex[:200]); open(OUT+'/export.txt','w').write(ex)
     pg.evaluate("()=>{S.view='today'; S.date='2026-12-22'; S.sheet={type:'change'}; render();}"); ok('change session lists easy day','Easy day' in pg.inner_text('#sheet') and 'Boxing' in pg.inner_text('#sheet'))
     # light theme renders
     pg.evaluate("()=>{S.sheet=null; setSetting('theme','light'); applyTheme(); S.stack=[{type:'howto',ex:'copenhagenPlank'}]; render();}"); pg.screenshot(path=OUT+'/shot_light.png')
     # knee stop: hops and jog hidden
+    pg.clock.set_fixed_time('2026-12-30T10:00:00+11:00')   # a hops and jog day has to be "today" for this: days ahead are view-only
     pg.evaluate("()=>{S.stack=[]; S.date='2026-12-30'; upd(S.date,d=>{d.check={kneeSwelling:true,backPain:0}}); S.stack=[{type:'session'}]; render();}"); o=pg.inner_text('#overlay'); ok('knee stop hides hops and jog','Hops: skipped' in o and 'Jog: skipped' in o)
+    pg.clock.set_fixed_time('2026-12-22T10:50:00+11:00')
     pg.evaluate("()=>{S.stack=[]; S.sheet=null; S.view='today'; S.date='2026-12-22'; render();}"); fcheck('today'); pg.evaluate("()=>{S.stack=[{type:'session'}]; render(); document.querySelectorAll('#overlay details').forEach(d=>d.open=true)}"); fcheck('session end'); ok('no field under 16px anywhere', not small and fields[0]>50, (small[:3],fields[0]))
     b.close()
 finally:

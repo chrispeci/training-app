@@ -82,6 +82,6 @@ if __name__=='__main__':
         subprocess.run(f'cd {ROOT} && git archive 4009aaf | tar -x -C {old}',shell=True,check=True)
         run(old,'build 24 (before the fix), offline helper on',8861)
     else:
-        r1=run(ROOT,'build 25, offline helper on',8862)
-        r2=run(ROOT,'build 25, offline helper off',8863,sw='block')
+        r1=run(ROOT,f'build {VER}, offline helper on',8862)
+        r2=run(ROOT,f'build {VER}, offline helper off',8863,sw='block')
         print('ALL OK' if r1 and r2 else 'SOME FAILED')

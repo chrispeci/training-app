@@ -8,9 +8,9 @@
    "claude/meal-plan.md v4.0",
    "claude/health-admin.md (22 Dec 2026)"
   ],
-  "dataVersion": 16,
+  "dataVersion": 17,
   "updated": "2026-12-22",
-  "status": "dataVersion 16 (22 Dec 2026), build 27. New program: Upper A, Lower A, L-sit day, Upper B, Lower B, muscle-up day, boxing, all in supersets, on fixed days from Mon 28 Dec (Block 2). This week is shifted a day through overrides, with no hops or jogs (blocks with startsOn). Default day: morning walk or ride, session in the afternoon, with a swap button. Handstand ladder removed. Sauna stretches added. Hops and jogs are inside the bonus-day sessions. How-tos are three bullets plus stills. Normal days are the simple bowl twice (meal-plan.md v4.0, approved 22 Dec). Fast days keep their fish and edamame, use hot sauce or his own pick (tahini and glaze dropped), with the same rice pouch and frozen veg as normal days (22 Dec). A teaspoon of honey in every shake.",
+  "status": "dataVersion 17 (22 Dec 2026), build 28. New program: Upper A, Lower A, L-sit day, Upper B, Lower B, muscle-up day, boxing, all in supersets, on fixed days from Mon 28 Dec (Block 2). This week is shifted a day through overrides, with no hops or jogs (blocks with startsOn); the app shows no note about it (Chris, 22 Dec: no needless text). Default day: morning walk or ride, session in the afternoon, with a swap button. Handstand ladder removed. Sauna stretches added. Hops and jogs are inside the bonus-day sessions. How-tos are three bullets plus stills. Normal days are the simple bowl twice (meal-plan.md v4.0, approved 22 Dec). Fast days keep their fish and edamame, use hot sauce or his own pick (tahini and glaze dropped), with the same rice pouch and frozen veg as normal days (22 Dec). A teaspoon of honey in every shake.",
   "planFrom": "2026-12-22"
  },
  "block": {
@@ -20,7 +20,6 @@
   "weekNotes": {
    "6": "Easy week: 2 sets instead of 3 on supersets 1 and 2, and leave 3 reps in the tank."
   },
-  "beforeNote": "This week is shifted a day and has no hops or jogs. The fixed week starts Monday 28 Dec.",
   "afterNote": "Block 2 is finished. Time for a check-in with Claude."
  },
  "week": {
@@ -409,7 +408,7 @@
     {
      "name": "Handstand",
      "minutes": 5,
-     "note": "Push off the wall and find the balance. Log your seconds off the wall. Finish each hold with a cartwheel bail, or walk down if it feels sketchy.",
+     "note": "Log your seconds off the wall. Cartwheel bail after each hold, or walk down if it's sketchy.",
      "items": [
       {
        "ex": "handstandWall",
@@ -579,7 +578,7 @@
     {
      "name": "Handstand",
      "minutes": 5,
-     "note": "Push off the wall and find the balance. Log your seconds off the wall. Finish each hold with a cartwheel bail, or walk down if it feels sketchy.",
+     "note": "Log your seconds off the wall. Cartwheel bail after each hold, or walk down if it's sketchy.",
      "items": [
       {
        "ex": "handstandWall",
@@ -1309,7 +1308,7 @@
   "backRoutine": {
    "name": "Back routine",
    "minutes": "12–15",
-   "note": "After the morning flow, before your first long sit. Progress by moving up the pyramids, not by adding time.",
+   "note": "Progress by moving up the pyramids, not by adding time.",
    "items": [
     {
      "ex": "catCamel",
@@ -1342,7 +1341,7 @@
    "name": "Hops",
    "minutes": 8,
    "source": "Bryce Dreghorn. Two days a week signed off by Bryce, 22 Dec 2026 (per Chris).",
-   "note": "Land soft, knee over your foot, hold each landing 2 s.",
+   "note": "Hold each landing 2 s.",
    "items": [
     {
      "ex": "skipping",
@@ -1361,7 +1360,7 @@
   "sauna": {
    "name": "Sauna + stretches",
    "minutes": 20,
-   "note": "15–20 min. The stretches take about 5 min, top to bottom. Keep them gentle: heat makes it easy to go too far. Lightheaded? Get out. 500 ml water after.",
+   "note": "15–20 min. Keep the stretches gentle. Lightheaded? Get out. 500 ml water after.",
    "items": [
     {
      "ex": "saunaNeckSide",
@@ -1396,7 +1395,7 @@
    "sun"
   ],
   "current": "a",
-  "note": "Easy pace, flat path or grass. Wednesdays and Sundays.",
+  "note": "Easy pace, flat path or grass.",
   "stages": {
    "a": {
     "session": "Jog 1 min, walk 1 min × 6",
@@ -1475,7 +1474,7 @@
   },
   "chestSupportedRow": {
    "name": "Chest-supported row",
-   "limit": "Chest stays on the bench, so there's no load on your lower back."
+   "limit": "Chest stays on the bench."
   },
   "inclineCurl": {
    "name": "Incline dumbbell curl"
@@ -1748,7 +1747,7 @@
    "onWakingMl": 500
   },
   "creatine": "5 g",
-  "fastDayRule": "No meat, dairy or eggs. Fish is fine. No added oil, but the bit in the rice pouches is OK. Any sauce with no dairy or egg in it (so no normal mayo, ranch or creamy ones). No dessert, it's dairy. Protein isn't checked against target on fast days.",
+  "fastDayRule": "No meat, dairy or eggs. Fish is fine. Sauces: no dairy or egg.",
   "targets": {
    "kcal": 2350,
    "proteinG": 190,
@@ -2072,7 +2071,6 @@
    ]
   },
   "cook": {
-   "intro": "Two cooks a week, meat only. Every tub is the same. Rice and veg get microwaved when you eat.",
    "sessions": [
     {
      "title": "Sunday cook",
@@ -2293,7 +2291,7 @@
    "date": "2026-12-31",
    "time": "",
    "what": "Medicare physio visits reset on 1 Jan",
-   "note": "Last day to use this year's: 3 of 5 left. Bryce cleared the knee and signed off the hops and jogs on 22 Dec.",
+   "note": "Last day to use this year's. 3 of 5 left.",
    "area": "knee"
   },
   {
@@ -2320,8 +2318,7 @@
   ],
   "weeklyLossKg": [
    0.45,
-   0.63,
-   "Calories only change at the 2-weekly check-in, not off one week."
+   0.63
   ]
  },
  "appearance": {

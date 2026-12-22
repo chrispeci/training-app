@@ -4,6 +4,9 @@ import json, subprocess, time, sys, os
 from playwright.sync_api import sync_playwright
 from PIL import Image
 APP=ROOT
+import re as _re
+VER=int(_re.search(r'const VERSION = (\d+)',open(ROOT+'/app.js').read()).group(1))            # the build number, read from the app
+CACHE_NAME=_re.search(r"training-v\d+",open(ROOT+'/sw.js').read()).group(0)   # the offline copy's name
 class App:
     def __init__(s, when='2026-12-22T14:10:00+11:00', seed=None, w=390, h=844, port=8770, sw='block', dpr=2, theme=None, flow=False, root=None, cmd=None):
         s.srv=subprocess.Popen(cmd or [sys.executable,'-m','http.server',str(port),'--bind','127.0.0.1'],cwd=root or APP,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(0.8)

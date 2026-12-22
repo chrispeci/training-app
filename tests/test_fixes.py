@@ -1,4 +1,4 @@
-"""Regression checks for every bug fixed in build 25. Each check drives the app the way a thumb would."""
+"""Regression checks for the bugs fixed in builds 25 and 28. Each check drives the app the way a thumb would."""
 import os
 HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.dirname(HERE); OUT=os.path.join(HERE,'out'); os.makedirs(OUT,exist_ok=True)
 import json, sys, re, shutil, tempfile, os
@@ -126,11 +126,10 @@ if group('rows'):
     a.ev("()=>{S.date='2026-12-26'; render();}"); 
     ok('no ticking on a day that has not come', pg.locator('#view .tick').count()>5 and pg.locator('#view .tick:not([disabled])').count()==0, pg.locator('#view .tick:not([disabled])').count())
     pg.locator('#view .tick').first.tap(force=True); ok('a tap on a future tick does nothing', not day(a,'2026-12-26').get('done'), day(a,'2026-12-26'))
-    ok('notes and session change still work on a future day', pg.locator('[data-in=note]').is_enabled() and pg.locator('[data-act=sheet][data-s=change]').is_enabled())
     open_session(pg); o=a.text('#overlay')
     row=a.ev("(()=>{const r=[...document.querySelectorAll('#overlay .ex')].find(e=>e.textContent.includes('Suitcase carry')); return r?r.innerText.replace(/\\n+/g,' | '):''})()")
     ok('Lower B: suitcase carry shows 4B and 24 kg', row.startswith('4B') and '24 kg' in row and '2 × 30 m/side' in row, row)
-    ok('preview boxes are locked', pg.locator('#overlay input[data-in=set]').count()>8 and pg.locator('#overlay input:not([disabled])').count()==0 and pg.locator('#overlay .pain:not([disabled])').count()==0 and 'Preview' in o, pg.locator('#overlay input:not([disabled])').count())
+    ok('preview boxes are locked', pg.locator('#overlay input[data-in=set]').count()>8 and pg.locator('#overlay input:not([disabled])').count()==0 and pg.locator('#overlay .pain:not([disabled])').count()==0 and 'view only' in o, pg.locator('#overlay input:not([disabled])').count())
     a.shot('f_lowerB_preview'); go_back(pg)
     pg.locator('#tabs [data-v=food]').tap(); pg.wait_for_timeout(80)
     ok('Food on another day: back-to-today chip, ticks and water locked', pg.locator('#view [data-act=toToday]').count()==1 and pg.locator('#view .tick:not([disabled])').count()==0 and pg.locator('#view [data-act=water]:not([disabled])').count()==0)
@@ -245,7 +244,7 @@ if group('misc'):
     ok('lines that can\'t be read are flagged', "2 lines can't be read" in nt, [l for l in nt.split('\n') if 'read' in l])
     ta=pg.locator('[data-in=appts]'); ta.fill('2027-03-04 | 9:00 am | Real one'); pg.locator('[data-act=saveSec][data-sec=appts]').tap(); pg.wait_for_timeout(120)
     ok('the flag goes once the lines are fixed', "can't be read" not in a.text())
-    ok('version 27 on Body', 'Version 27' in a.text())
+    ok('build number on Body', f'Version {VER}' in a.text())
     ex=a.ev('exportText()'); dl=block(ex,'Wed 16 Dec')
     ok('a day from before this program is not given a new session name', dl.startswith('Wed 16 Dec · older program · fast day') and 'L-sit' not in dl and 'Upper' not in dl, dl)
     ok('numbers from the old program are still sent', 'A1 (older program) @ 10 kg: 5, 5' in dl and 'handstandWall (older program): 20' in dl and 'Session finished · soreness 2/4' in dl, dl)
@@ -279,6 +278,56 @@ if group('stills'):
         if abs(y1-y0)>0.5 or squash: moved.append((ex,y1-y0,squash,early))
     ok('how-to text stays put while its pictures load, pictures not stretched', not moved, moved[:4])
     done(a)
+
+# ---------- 8. small controls have a bigger area to tap (build 28) ----------
+if group('targets'):
+    a=App(seed=seed(days=('2026-12-22','2026-12-21')),port=8813); pg=a.pg
+    done_keys=lambda: sorted(k for k,v in day(a).get('done',{}).items() if v)
+    def box(sel,n=0):
+        e=pg.locator(sel).nth(n); e.scroll_into_view_if_needed(); return e.bounding_box()
+    # ticks: 26 px box, about 44 px to tap
+    for label,dx,dy in (('8 px left of',-8,13),('8 px above',13,-8),('8 px below',13,34),('8 px right of',34,13)):
+        b=box('#view .tick[data-k=meal_shake]'); before=done_keys(); pg.touchscreen.tap(b['x']+dx,b['y']+dy); pg.wait_for_timeout(60)
+        ok(f'a tap {label} the tick box still ticks it', ('meal_shake' in done_keys())!=('meal_shake' in before) and not a.ev("!!S.mealOpen[S.date+':shake']"), (before,done_keys()))
+    b=box('#view [data-act=meal][data-m=shake]'); pg.touchscreen.tap(b['x']+30,b['y']+b['height']/2); pg.wait_for_timeout(60)
+    ok('a tap on the meal name opens the meal and ticks nothing', a.ev("!!S.mealOpen[S.date+':shake']") and done_keys()==done_keys())
+    pg.touchscreen.tap(b['x']+30,b['y']+b['height']/2); pg.wait_for_timeout(60)
+    # between two ticks one above the other: one of them takes it, never the row
+    b1=box('#view .tick[data-k=meal_shake]'); b2=box('#view .tick[data-k=meal_lunch]'); before=done_keys(); opened=a.ev("JSON.stringify(S.mealOpen)")
+    pg.touchscreen.tap(b1['x']+13,(b1['y']+26+b2['y'])/2); pg.wait_for_timeout(60); after=done_keys()
+    ok('a tap halfway between two ticks goes to one of them', len(set(before)^set(after))==1 and a.ev("JSON.stringify(S.mealOpen)")==opened, (before,after))
+    # Edit: 24 by 19 px of text, about 44 by 35 to tap
+    b=box('#view [data-act=editCheck]'); pg.touchscreen.tap(b['x']+b['width']/2,b['y']-6); pg.wait_for_timeout(80)
+    ok('a tap 6 px above "Edit" opens the morning check', pg.locator('[data-act=cancelEdit]').count()==1); pg.locator('[data-act=cancelEdit]').tap(); pg.wait_for_timeout(60)
+    b=box('#view [data-act=swapMove]'); pg.touchscreen.tap(b['x']+40,b['y']+b['height']+6); pg.wait_for_timeout(80)
+    ok('a tap 6 px below "Swap with session" swaps', day(a).get('swapMove')==True); pg.locator('[data-act=swapMove]').tap(); pg.wait_for_timeout(60)
+    b=box('#view .seg [data-act=move][data-val=ride]'); pg.touchscreen.tap(b['x']+b['width']/2,b['y']+b['height']+3); pg.wait_for_timeout(80)
+    ok('a tap just under Ride picks Ride, not Swap', day(a).get('move')=='ride' and not day(a).get('swapMove'), day(a)); pg.locator('[data-act=move][data-val=walk]').tap()
+    open_session(pg)
+    b=box('#overlay .lift [data-act=howto]',1); pg.touchscreen.tap(b['x']-6,b['y']+14); pg.wait_for_timeout(120)
+    ok('a tap 6 px outside an "i" button opens its how-to', a.ev("S.stack.length")==2 and a.ev("S.stack[1].ex")=='weightedPullUp', a.ev("JSON.stringify(S.stack)")); go_back(pg)
+    b=box('#overlay [data-act=back]'); pg.touchscreen.tap(b['x']+b['width']+3,b['y']+b['height']+3); pg.wait_for_timeout(350)
+    ok('a tap just off the corner of the back arrow goes back', a.ev("S.stack.length")==0)
+    # nothing lies on top of the middle of any control, on any screen
+    COVERED="()=>{const bad=[]; const layer=document.querySelector('#sheet.on .panel')||document.querySelector('#overlay.on')||document; layer.querySelectorAll('[data-act],summary,input,textarea').forEach(e=>{ if(e.offsetParent===null||e.disabled||(e.checkVisibility&&!e.checkVisibility())) return; /* not on screen, e.g. inside a closed dropdown */ e.scrollIntoView({block:'center'}); const r=e.getBoundingClientRect(); const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2); if(!hit||!(hit===e||e.contains(hit)||hit.closest('[data-act],summary,input,textarea')===e)) bad.push((e.dataset.act||e.tagName)+' <- '+(hit?(hit.dataset.act||hit.className||hit.tagName):'nothing')); }); return bad;}"
+    cov={}
+    for name,setup in (('Today',"()=>{['shake','lunch','dinner','dessert'].forEach(m=>S.mealOpen[S.date+':'+m]=true); render();}"),('yesterday, check form',"()=>{upd('2026-12-21',d=>{delete d.check}); S.date='2026-12-21'; render();}"),
+                       ('a past day',"()=>{upd('2026-12-21',d=>{d.check={backPain:1}}); render();}"),('tomorrow',"()=>{S.date='2026-12-23'; render();}"),
+                       ('session',"()=>{S.date='2026-12-22'; S.stack=[{type:'session'}]; render(); document.querySelectorAll('#overlay details').forEach(d=>d.open=true)}"),
+                       ('how-to',"()=>{S.stack=[{type:'howto',ex:'muscleUpNegative'}]; render();}"),('library',"()=>{S.stack=[{type:'library'}]; render();}"),
+                       ('Food',"()=>{S.stack=[]; S.view='food'; render(); document.querySelectorAll('#view details').forEach(d=>d.open=true)}"),('Food, a fast day ahead',"()=>{S.date='2026-12-23'; render();}"),
+                       ('Body',"()=>{S.date='2026-12-22'; S.view='body'; render(); document.querySelectorAll('#view details').forEach(d=>d.open=true)}"),
+                       ('change sheet',"()=>{S.view='today'; S.sheet={type:'change'}; render();}"),('back routine sheet',"()=>{S.sheet={type:'block',b:'backRoutine'}; render();}"),('export sheet',"()=>{S.sheet={type:'export'}; render();}")):
+        a.ev(setup); pg.wait_for_timeout(50); c=a.ev(COVERED)
+        if c: cov[name]=c[:4]
+    ok('nothing lies over the middle of any control on any screen', not cov, cov)
+    done(a)
+    for w in (320,430):
+        a=App(seed=seed(days=('2026-12-22','2026-12-21')),port=8814,w=w); cov={}
+        for name,setup in (('Today',"()=>{}"),('a past day on Food',"()=>{S.date='2026-12-21'; S.view='food'; render();}"),('tomorrow on Food',"()=>{S.date='2026-12-23'; render();}"),('session',"()=>{S.view='today'; S.date='2026-12-22'; S.stack=[{type:'session'}]; render();}")):
+            a.ev(setup); a.pg.wait_for_timeout(50); c=a.ev(COVERED)
+            if c: cov[name]=c[:4]
+        ok(f'...also on a {w} px wide screen', not cov, cov); done(a)
 
 fails=[c for c in checks if not c[1]]
 print(len(checks),'checks,',len(fails),'failed'); [print('FAIL',c) for c in fails]; print('errors',allerrs[:10])

@@ -18,13 +18,24 @@ Personal training and food app. Phone-first, works offline, add it to your home 
 
 ## Publishing a new build
 
-The build number lives in four places and all four move together (the test suite checks they match):
+The build number lives in three places and all three move together (the test suite checks they match):
 
 1. `const VERSION` in `app.js` (shown at the bottom of Body)
 2. `<meta name="app-version">` in `index.html`
 3. the `?v=` on `app.css` and `app.js` in `index.html` (a new address each build, so a phone can never reuse an older script)
-4. `CACHE` in `sw.js` (`training-v` + number)
 
-`KEEP` in `sw.js` (pictures, icons, fonts) only changes when a picture is replaced under the same file name. Pictures are kept on the phone from build to build.
+Before pushing, run the test scripts in `tests/` (see `tests/README.md`). Pushing to `main` publishes it. Phones pick it up the next time the app is opened with a connection, or straight away with Body → Update app.
 
-Before pushing, run the four test scripts in `tests/` (see `tests/README.md`). Pushing to `main` publishes it. Phones pick it up the next time the app is opened with a connection, or straight away with Body → Update app.
+## The offline helper (`sw.js`): leave it exactly as it is
+
+`sw.js` does not change from build to build. Not the cache name, not a comment: one changed byte counts. (Its own comment saying to bump `CACHE` with every build is out of date, and stays, because fixing it would be a change.) It doesn't need to change: on every open it asks the server for the app files first and saves what it gets, so a new build reaches the phone through the helper that is already there.
+
+Why it matters: when the file changes, every phone installs a new helper while the app is open and the old one is swapped out underneath the page. Builds 25 to 27 did that on every release. While testing build 28 it stalled: build 27 phone, Update pressed, app reopened within the minute, blank page that never loaded (Chrome, about every second try). With the file untouched nothing is swapped and the stall can't happen. `tests/test_app.py` fails if the file's fingerprint changes.
+
+If the offline logic itself ever has to change:
+
+- Don't call `skipWaiting()` during install. Have the new helper answer a message instead (`self.addEventListener('message', e => { if (e.data === 'skip') self.skipWaiting(); })`) and have the page send `'skip'` when it finds a helper waiting. In testing that freed every stalled case at once; asking the registration to update again did not.
+- Add a "reopen straight after the update" check for the changed-helper case to `tests/test_upgrade.py` and run it several times over (`python3 tests/test_upgrade.py 5`). The stall came and went from run to run.
+- Then update the fingerprint in `tests/test_app.py`.
+
+Pictures, icons and fonts are saved once and kept from build to build (`KEEP` in `sw.js`). The saved copy goes by file name, so a replaced picture needs a new file name.

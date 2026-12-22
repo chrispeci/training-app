@@ -7,7 +7,7 @@ const DOW = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const DAYNAME = { sun: 'Sunday', mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday' };
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const REST_SECONDS = 60;
-const VERSION = 27; // shown at the bottom of Body, so you can tell which version the phone is running
+const VERSION = 28; // shown at the bottom of Body, so you can tell which version the phone is running
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -18,12 +18,16 @@ const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate(
 const parse = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
 const addDays = (k, n) => { const d = parse(k); d.setDate(d.getDate() + n); return keyOf(d); };
 const today = () => keyOf(new Date());
+/* A day that hasn't come yet is view-only: its plan shows, but nothing on it can be ticked, typed, logged or changed.
+   upd() below refuses to save to one, so no screen can get this wrong (build 27 still let you type notes, pick
+   walk or ride, swap and change the session on a future day). */
+const ahead = k => k > today();
 const dowOf = k => DOW[parse(k).getDay()];
 const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 86400000);
 const short = k => { const d = parse(k); return `${DAYNAME[dowOf(k)].slice(0, 3)} ${d.getDate()} ${MON[d.getMonth()]}`; };
 const weekOf = k => Math.floor(daysBetween(P.block.start, k) / 7) + 1;
 const blockOver = k => weekOf(k) > P.block.weeks;
-const blockLabel = k => blockOver(k) ? `Block ${P.block.number} finished` : weekOf(k) < 1 ? `Block ${P.block.number} starts ${short(P.block.start)}` : `Block ${P.block.number}, week ${weekOf(k)}`;
+const blockLabel = k => blockOver(k) ? `Block ${P.block.number} finished` : weekOf(k) < 1 ? '' : `Block ${P.block.number}, week ${weekOf(k)}`;
 
 /* ---------- storage ---------- */
 const LS = {
@@ -31,7 +35,7 @@ const LS = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast('Could not save'); } }
 };
 const day = k => LS.get('day:' + k, {});
-const upd = (k, fn) => { const d = day(k); fn(d); LS.set('day:' + k, d); };
+const upd = (k, fn) => { if (ahead(k)) return; const d = day(k); fn(d); LS.set('day:' + k, d); };
 const settings = () => LS.get('settings', {});
 const setSetting = (n, v) => { const s = settings(); s[n] = v; LS.set('settings', s); };
 function setPath(obj, path, val) {
@@ -120,7 +124,7 @@ const mealNote = m => typeof m.note === 'string' ? m.note : (m.note && m.note[pr
 const painClass = v => v == null ? '' : v >= 6 ? 'red' : v >= 3 ? 'amber' : '';
 
 /* ---------- UI state ---------- */
-const S = { view: 'today', date: today(), stack: [], sheet: null, rest: null, mealOpen: {}, lastTop: null, pageY: null };
+const S = { view: 'today', date: today(), stack: [], sheet: null, rest: null, restDate: null, mealOpen: {}, lastTop: null, pageY: null };
 
 /* Remember which dropdowns are open, so re-drawing the screen never closes them. */
 const OPEN = new Set();
@@ -205,13 +209,14 @@ function makeTappable() {
 function viewToday() {
   const k = S.date, d = day(k), plan = planFor(k), wk = weekOf(k), isToday = k === today();
   const head = `<div class="top">
-      <div style="flex:1"><h1>${isToday ? 'Today' : esc(DAYNAME[dowOf(k)])}</h1><div class="sub">${esc(short(k))} · ${esc(blockLabel(k))}</div></div>
+      <div style="flex:1"><h1>${isToday ? 'Today' : esc(DAYNAME[dowOf(k)])}</h1><div class="sub">${esc([short(k), blockLabel(k)].filter(Boolean).join(' · '))}</div></div>
       <button class="arrow" data-act="day" data-n="-1" aria-label="Previous day">‹</button>
       <button class="arrow" data-act="day" data-n="1" aria-label="Next day">›</button></div>
     <div class="chips">${plan.fastDay ? '<span class="chip acc">Fast day</span>' : ''}
+      ${ahead(k) ? '<span class="chip">View only</span>' : ''}
       ${!isToday ? '<button class="chip" data-act="toToday">Back to today</button>' : ''}
       ${wk === P.block.weeks ? '<span class="chip">Easy week</span>' : ''}</div>`;
-  if ((!d.check && k <= today()) || d.editCheck) return head + viewCheck(k, d);  // a future day skips the check so you can see its plan
+  if (!ahead(k) && (!d.check || d.editCheck)) return head + viewCheck(k, d);  // a future day skips the check so you can see its plan
   return head + viewDay(k, d);
 }
 
@@ -248,18 +253,17 @@ function viewCheck(k, d) {
 }
 
 function viewDay(k, d) {
-  const c = d.check || {}, future = !d.check, plan = planFor(k), flags = kneeFlags(c), stop = flags.length > 0;
-  const off = k > today() ? ' disabled' : '';   // looking ahead: the plan shows, but ticks wait for the day
+  const lock = ahead(k);                         // looking ahead: the plan shows, nothing can be changed
+  const c = (!lock && d.check) || {}, plan = planFor(k), flags = kneeFlags(c), stop = flags.length > 0;
+  const off = lock ? ' disabled' : '';
   const sid = sessionIdFor(k), s = P.sessions[sid], loc = locFor(sid, k);
   const done = d.done || {};
   const parts = [];
   if (c.weightKg) parts.push(`${c.weightKg} kg`);
   parts.push(`<span class="${painClass(c.backPain)}">Back ${c.backPain ?? 0}</span>`);
   parts.push(stop ? `<span class="red">Knee: ${esc(flags.join(', '))}</span>` : 'Knee clear');
-  let html = future ? `<div class="sub" style="margin:-6px 0 12px">Plan for the day · morning check opens on the day</div>`
-    : `<div class="sub" style="margin:-6px 0 12px">${parts.join(' · ')} · <button class="link" data-act="editCheck">Edit</button></div>`;
+  let html = lock ? '' : `<div class="sub" style="margin:-6px 0 12px">${parts.join(' · ')} · <button class="link" data-act="editCheck">Edit</button></div>`;
   if (stop) html += `<div class="alert"><b>Knee stop signal.</b> No leg session, hops or jog today. Get it seen.</div>`;
-  if (weekOf(k) < 1 && P.block.beforeNote) html += `<p class="note" style="margin:-4px 2px 10px">${esc(P.block.beforeNote)}</p>`;
   if (c.afterPlyos) html += `<div class="alert warn">${esc(P.run.nextMorningRule)}</div>`;
   if (c.backPain >= 6) html += `<div class="alert warn">Back pain ${c.backPain}/10. Go by the back rules in the session's Guidelines.</div>`;
 
@@ -267,12 +271,13 @@ function viewDay(k, d) {
   const swapped = !!d.swapMove, sessT = plan.timeline.find(t => t.kind === 'session'), moveT = plan.timeline.find(t => t.kind === 'move');
   const timeline = plan.timeline.map(t => !swapped || !sessT || !moveT ? t : t.kind === 'move' ? { ...sessT, time: t.time } : t.kind === 'session' ? { ...moveT, time: t.time } : t);
   const rows = timeline.map(t => {
-    const tick = (key, label, sub, act, extra) => `<div class="tl ${done[key] ? 'done' : ''}"><div class="t">${esc(t.time)}</div>
-      <div class="grow" ${act || ''}><div class="name">${label}</div>${sub ? `<div class="sub">${sub}</div>` : ''}${extra || ''}</div>
+    // a row that opens something shows a small arrow after its name (it used to say "tap for...")
+    const tick = (key, label, sub, act, extra, open) => `<div class="tl ${done[key] ? 'done' : ''}"><div class="t">${esc(t.time)}</div>
+      <div class="grow${act ? ' tap' : ''}" ${act || ''}><div class="name">${label}${act ? `<span class="go${open ? ' open' : ''}">›</span>` : ''}</div>${sub ? `<div class="sub">${sub}</div>` : ''}${extra || ''}</div>
       <button class="tick ${done[key] ? 'on' : ''}" data-act="tick" data-k="${key}" aria-label="Done"${off}></button></div>`;
     switch (t.kind) {
       case 'water': return tick('water', 'Water on waking', `${P.food.water.onWakingMl} ml`);
-      case 'back': return tick('back', 'Back routine', `${esc(P.blocks.backRoutine.minutes)} min · tap for the list`, 'data-act="sheet" data-s="block" data-b="backRoutine"');
+      case 'back': return tick('back', 'Back routine', `${esc(P.blocks.backRoutine.minutes)} min`, 'data-act="sheet" data-s="block" data-b="backRoutine"');
       case 'session': {
         const fin = !!(d.end && d.end.finished);
         const where = loc ? (loc === 'home' ? 'Home' : 'Gym') : s.where;
@@ -281,8 +286,8 @@ function viewDay(k, d) {
           ${t.sub ? `<div class="note" style="margin-top:2px">${esc(t.sub)}</div>` : ''}
           ${stop && s.legs ? '<div class="note red">Knee stop signal: skip this one today.</div>' : ''}
           ${swapped && s.morningNote ? `<div class="note amber">${esc(s.morningNote)}</div>` : ''}
-          <div class="acts"><button class="btn ghost sm" data-act="sheet" data-s="change">Change</button>
-          <button class="btn sm" data-act="openSession">${fin ? 'Open' : future ? 'View' : 'Start'}</button></div></div></div></div>`;
+          <div class="acts">${lock ? '' : '<button class="btn ghost sm" data-act="sheet" data-s="change">Change</button>'}
+          <button class="btn sm" data-act="openSession">${lock ? 'View' : fin ? 'Open' : 'Start'}</button></div></div></div></div>`;
       }
       case 'meal': {
         const m = (plan.fastDay ? P.food.meals.fast : P.food.meals.normal)[t.meal];
@@ -291,18 +296,18 @@ function viewDay(k, d) {
         const open = !!S.mealOpen[k + ':' + t.meal];
         const items = mealItems(m), mn = mealNote(m);
         const list = open ? `<div class="meal"><div class="items">${items.map(([n, a]) => `<div class="it"><span>${esc(n)}</span><span>${esc(a)}</span></div>`).join('')}</div>${mn ? `<div class="note">${esc(mn)}</div>` : ''}</div>` : '';
-        return tick(mk, esc(m.name), open ? 'Tap to hide portions' : 'Tap for portions', `data-act="meal" data-m="${t.meal}"`, list);
+        return tick(mk, esc(m.name), '', `data-act="meal" data-m="${t.meal}"`, list, open);
       }
       case 'move': {
         const mv = moveKind(d), M = P.move || {};
         return `<div class="tl ${done.walk ? 'done' : ''}"><div class="t">${esc(t.time)}</div><div class="grow">
           <div class="name">${swapped ? 'Afternoon' : 'Morning'} ${mv === 'ride' ? 'ride' : 'walk'}</div><div class="sub">${M.minutes || 30} min · ${esc(M.note || '')}</div>
-          <div class="moverow"><div class="seg">${(M.options || ['walk', 'ride']).map(o => `<button data-act="move" data-val="${o}" class="${mv === o ? 'on' : ''}">${o === 'ride' ? 'Ride' : 'Walk'}</button>`).join('')}</div>
-          <button class="link" data-act="swapMove">${swapped ? '↺ Back to normal' : '⇅ Swap with session'}</button></div></div>
+          ${lock ? '' : `<div class="moverow"><div class="seg">${(M.options || ['walk', 'ride']).map(o => `<button data-act="move" data-val="${o}" class="${mv === o ? 'on' : ''}">${o === 'ride' ? 'Ride' : 'Walk'}</button>`).join('')}</div>
+          <button class="link" data-act="swapMove">${swapped ? '↺ Back to normal' : '⇅ Swap with session'}</button></div>`}</div>
           <button class="tick ${done.walk ? 'on' : ''}" data-act="tick" data-k="walk" aria-label="Done"${off}></button></div>`;
       }
       case 'ex':
-        return tick('ex_' + t.ex, esc(t.title || exName(t.ex)), (t.sub ? esc(t.sub) + ' · ' : '') + 'tap for how-to',
+        return tick('ex_' + t.ex, esc(t.title || exName(t.ex)), t.sub ? esc(t.sub) : '',
           `data-act="howto" data-ex="${esc(t.ex)}"`, stop && t.kneeOffNote ? `<div class="note red" style="margin-top:2px">${esc(t.kneeOffNote)}</div>` : '');
       default: return '';
     }
@@ -312,17 +317,19 @@ function viewDay(k, d) {
     const t = addDays(k, 1), ts = P.sessions[sessionIdFor(t)], tl = locFor(sessionIdFor(t), t), tst = '';
     html += `<button class="slimrow" data-act="day" data-n="1">Tomorrow <span class="sub">· ${esc(ts.name)}${tst ? ' · ' + esc(tst) : ''} · ${esc(tl ? (tl === 'home' ? 'Home' : 'Gym') : (ts.where || ''))}${planFor(t).fastDay ? ' · fast day' : ''}</span><span class="chev">›</span></button>`;
   }
-  html += `<div class="lbl">Additional notes</div><textarea class="field" data-in="note" placeholder="Anything: food, training, knee, back, sleep">${esc(d.notes || '')}</textarea>${saveBtn('today')}`;
+  // The one notes box. On a day that hasn't come yet there's nothing to type into: a note already on it shows as plain text.
+  if (!lock) html += `<div class="lbl">Additional notes</div><textarea class="field" data-in="note" placeholder="Anything: food, training, knee, back, sleep">${esc(d.notes || '')}</textarea>${saveBtn('today')}`;
+  else if (d.notes) html += `<div class="lbl">Additional notes</div><div class="card ro">${esc(d.notes)}</div>`;
   return html;
 }
 
 /* ----- Session ----- */
 function viewSession() {
   const k = S.date, d = day(k), sid = sessionIdFor(k), s = P.sessions[sid], loc = locFor(sid, k);
-  const blocks = sessionBlocks(sid, k), stop = kneeStop(k);
+  const blocks = sessionBlocks(sid, k), lock = ahead(k), stop = !lock && kneeStop(k), off = lock ? ' disabled' : '';
   let html = `<div class="ov-top"><button class="back" data-act="back" aria-label="Back">‹</button>
-    <div style="flex:1"><h1>${esc(s.name)}</h1><div class="sub">${esc(short(k))} · ${s.minutes} min</div></div>
-    ${loc ? `<div class="seg"><button data-act="loc" data-val="home" class="${loc === 'home' ? 'on' : ''}">Home</button><button data-act="loc" data-val="gym" class="${loc === 'gym' ? 'on' : ''}">Gym</button></div>` : ''}</div>`;
+    <div style="flex:1"><h1>${esc(s.name)}</h1><div class="sub">${esc(short(k))} · ${s.minutes} min${lock ? ' · view only' : ''}</div></div>
+    ${loc ? `<div class="seg"><button data-act="loc" data-val="home" class="${loc === 'home' ? 'on' : ''}"${off}>Home</button><button data-act="loc" data-val="gym" class="${loc === 'gym' ? 'on' : ''}"${off}>Gym</button></div>` : ''}</div>`;
   html += `<div id="restbox"></div>`;
   if (stop && s.legs) html += `<div class="alert"><b>Knee stop signal.</b> No leg session today.</div>`;
   if (d.swapMove && s.morningNote) html += `<div class="alert warn">${esc(s.morningNote)}</div>`;
@@ -340,16 +347,16 @@ function viewSession() {
       if (b.note) html += `<p class="note" style="margin:-4px 2px 8px">${esc(b.note)}</p>`;
       let plain = [];
       const flush = () => { if (plain.length) html += `<div class="card" style="padding:2px 14px">${plain.join('')}</div>`; plain = []; };
-      b.items.forEach(it => { if (it.log) { flush(); html += liftCard(k, d, it, k > today()); } else plain.push(exRow(it, { k, d })); });
+      b.items.forEach(it => { if (it.log) { flush(); html += liftCard(k, d, it, lock); } else plain.push(exRow(it, { k, d, lock })); });
       flush();
       return;
     }
-    const list = b.items.length ? b.items.map(it => exRow(it, { k, d })).join('') : '';
+    const list = b.items.length ? b.items.map(it => exRow(it, { k, d, lock })).join('') : '';
     html += `<details><summary>${esc(b.name)} <span class="sub">· ${b.minutes} min</span></summary><div class="dd">
       ${b.note ? `<p class="note" style="margin-top:0">${esc(b.note)}</p>` : ''}${list}</div></details>`;
   });
 
-  if (k > today()) return html + `<p class="note" style="margin:6px 2px 0">Preview. Logging opens on the day.</p>`;  // looking ahead: nothing to finish yet
+  if (lock) return html;  // looking ahead: nothing to finish yet
   const end = d.end || {};
   const sauna = blocks.some(b => /sauna/i.test(b.name));
   const scale = (f) => `<div class="row"><div class="grow">${esc(f.label)} <span class="sub">${f.min}–${f.max}</span></div><div class="seg" data-save="end.${f.id}">
@@ -379,7 +386,7 @@ function exRow(item, ctx) {
   return `<div class="ex">${item.slot ? `<span class="slot">${esc(item.slot)}</span>` : ''}<div class="grow"><div class="name">${esc(exName(it.ex))}</div>
     <div class="sub">${esc([it.target, it.load, it.note].filter(Boolean).join(' · '))}${it.alternateDays ? ' · Other days: ' + esc(it.alternateDays) : ''}</div>
     ${limitLine(it.ex)}${ctx ? ladderLine(it.ex) : ''}
-    ${ctx && item.orInstead ? `<button class="swap" data-act="swap" data-slot="${esc(key)}">${swapped ? '↺ Back to ' + esc(exName(item.ex)) : 'Or instead: ' + esc(exName(item.orInstead.ex)) + ' ' + esc(item.orInstead.target)}</button>` : ''}</div>
+    ${ctx && item.orInstead ? `<button class="swap" data-act="swap" data-slot="${esc(key)}"${ctx.lock ? ' disabled' : ''}>${swapped ? '↺ Back to ' + esc(exName(item.ex)) : 'Or instead: ' + esc(exName(item.orInstead.ex)) + ' ' + esc(item.orInstead.target)}</button>` : ''}</div>
     <button class="info" data-act="howto" data-ex="${esc(it.ex)}" aria-label="How to">i</button></div>`;
 }
 
@@ -406,7 +413,7 @@ function liftCard(k, d, item, locked) {
     ${it.loadNote && !loads[it.ex] ? `<div class="note">${esc(it.loadNote)}</div>` : ''}
     <div class="sets">${boxes}<button class="pain ${pain || ''}" data-act="pain" data-slot="${esc(slot)}"${off}>${pain === 'amber' ? 'Pain 3–5' : pain === 'red' ? 'Pain 6+' : '+ Pain'}</button></div>
     ${pain ? `<div class="note ${pain === 'red' ? 'red' : 'amber'}">${esc(P.sessionEnd.painButton[pain])}</div>` : ''}
-    ${item.orInstead ? `<button class="swap" data-act="swap" data-slot="${esc(slot)}">${swapped ? '↺ Back to ' + esc(exName(item.ex)) : 'Or instead: ' + esc(exName(item.orInstead.ex)) + ' ' + esc(item.orInstead.target)}</button>` : ''}
+    ${item.orInstead ? `<button class="swap" data-act="swap" data-slot="${esc(slot)}"${off}>${swapped ? '↺ Back to ' + esc(exName(item.ex)) : 'Or instead: ' + esc(exName(item.orInstead.ex)) + ' ' + esc(item.orInstead.target)}</button>` : ''}
   </div>`;
 }
 
@@ -417,10 +424,9 @@ function viewHowTo(id) {
   if (h.img && h.img.length) {
     const still = h.kind === 'still';
     html += `<div class="photos n${h.img.length} ${still ? 'still c' + (h.cols || 1) : ''}">${h.img.map(([f, cap, w, ht]) => `<figure${still ? ' data-act="bigPhoto"' : ''}><img src="photos/${encodeURIComponent(f)}" alt="${esc(cap)}" loading="lazy"${w && ht ? ` width="${+w}" height="${+ht}" style="aspect-ratio:${+w}/${+ht}"` : ''}><figcaption>${esc(cap)}</figcaption></figure>`).join('')}</div>`;   // a still's size is known up front, so the text below doesn't jump when it loads
-    if (still && h.cols === 2) html += `<p class="note" style="margin:0 0 6px">Tap a picture to make it bigger.</p>`;
     if (h.imgNote) html += `<p class="note" style="margin:0 0 10px">${esc(h.imgNote)}</p>`;
     if (h.credit) html += `<p class="credit"><a href="${esc(h.credit[1])}" target="_blank" rel="noopener">${esc(h.credit[0])}</a></p>`;
-  } else html += `<p class="note" style="margin:0 0 10px">No picture for this one yet.</p>`;
+  }
   const b = h.b || [], lbl = ['Set-up', 'Move', 'Watch out'];
   if (b.length) html += `<div class="card b3">${b.map((x, n) => `<div><b>${lbl[n] || ''}</b>${esc(x)}</div>`).join('')}</div>`;
   if (h.seq) html += `<div class="card"><ol class="plain" style="margin:0">${h.seq.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`;
@@ -459,8 +465,8 @@ function viewLibrary() {
       ${it.needs ? `<div class="sub"><b>Needs:</b> ${esc(it.needs)}</div>` : ''}
     </div><span class="info">i</span></button>`;
   const bench = items.filter(i => i.status !== 'live'), live = items.filter(i => i.status === 'live');
-  return `<div class="ov-top"><button class="back" data-act="back" aria-label="Back">‹</button><div style="flex:1"><h1>Library</h1><div class="sub">Approved exercises and what they swap with</div></div></div>
-    <p class="note" style="margin:0 2px 6px">To swap one in, ask Claude at your check-in. Tap any of them for the how-to.</p>
+  return `<div class="ov-top"><button class="back" data-act="back" aria-label="Back">‹</button><h1>Library</h1></div>
+    <p class="note" style="margin:0 2px 6px">To swap one in, ask Claude.</p>
     ${bench.length ? `<div class="lbl">Ready to swap in</div>${bench.map(row).join('')}` : ''}
     ${live.length ? `<div class="lbl">Already in the program</div>${live.map(row).join('')}` : ''}`;
 }
@@ -471,11 +477,12 @@ function viewFood() {
   const meals = fast ? P.food.meals.fast : P.food.meals.normal;
   const done = d.done || {};
   const water = d.water || 0, target = waterTarget(k);
-  const off = k > today() ? ' disabled' : '';
+  const lock = ahead(k), off = lock ? ' disabled' : '';
   let html = `<div class="top"><div style="flex:1"><h1>Food</h1><div class="sub">${esc(short(k))}</div></div>
     <button class="arrow" data-act="day" data-n="-1" aria-label="Previous day">‹</button><button class="arrow" data-act="day" data-n="1" aria-label="Next day">›</button></div>
     <div class="chips"><span class="chip ${fast ? 'acc' : ''}">${fast ? 'Fast day' : 'Normal day'}</span>
     <button class="chip" data-act="protein">${pr === 'beef' ? 'Beef week' : 'Chicken week'} ⇄</button>
+    ${lock ? '<span class="chip">View only</span>' : ''}
     ${k !== today() ? '<button class="chip" data-act="toToday">Back to today</button>' : ''}</div>`;
   if (fast) html += `<div class="alert warn" style="color:var(--text2)">${esc(P.food.fastDayRule)}</div>`;
   html += `<div class="card"><div class="water"><div class="grow" style="flex:1"><div class="sub">Water</div><span class="num">${(water / 1000).toFixed(1)} L</span> <span class="muted">/ ${(target / 1000).toFixed(1)} L</span></div>
@@ -493,7 +500,7 @@ function viewFood() {
     <button class="tick ${done.creatine ? 'on' : ''}" data-act="tick" data-k="creatine" aria-label="Taken"${off}></button></div></div>`;
   const total = fast ? meals.dayTotal : meals.dayTotal[pr];
   html += `<p class="note" style="margin:0 2px 4px">Day: ${esc(total)}</p>`;
-  html += saveBtn('food');
+  if (!lock) html += saveBtn('food');
 
   const sh = P.food.shopping, ck = P.food.cook;
   html += `<div class="lbl">This week · ${pr === 'beef' ? 'Beef' : 'Chicken'}</div>`;
@@ -505,7 +512,7 @@ function viewFood() {
   html += `<details><summary>Shopping list</summary><div class="dd">
       ${sh.lists.filter(forWeek).map(l => `<h3>${esc(l.title)}</h3><div class="rows">${l.items.map(shopRow).join('')}</div>`).join('')}</div></details>
     <details><summary>Cook plan ${ck.summary ? `<span class="sub">· ${esc(ck.summary)}</span>` : ''}</summary><div class="dd">
-      <p class="note" style="margin-top:0">${esc(ck.intro)}</p>
+      ${ck.intro ? `<p class="note" style="margin-top:0">${esc(ck.intro)}</p>` : ''}
       ${ck.sessions.map(c => `<h3>${esc(c.title)} <span class="sub">· ${esc(c.sub)}</span></h3><ol class="plain">${li(c.steps)}</ol>`).join('')}
       <h3>Every night</h3><p class="note" style="margin-top:2px">${esc(ck.nightly)}</p></div></details>`;
   const rc = ck.recipes[pr];
@@ -538,20 +545,20 @@ function viewBody() {
   html += `<details><summary>Knee rules</summary><div class="dd">${list(g.kneeRules.items)}</div></details>`;
   const st = runStage();
   html += `<details><summary>Hops + jogs</summary><div class="dd">
-    <p class="note" style="margin-top:0">Hops on Wednesday and Saturday, jogs on Wednesday and Sunday, inside those sessions.</p>
+    <p class="note" style="margin-top:0">Hops: Wed, Sat. Jogs: Wed, Sun.</p>
     <div class="row"><div class="grow">Jog stage</div><div class="seg">${Object.keys(P.run.stages).map(s => `<button data-act="runStage" data-val="${s}" class="${st === s ? 'on' : ''}">${s}</button>`).join('')}</div></div>
     <p class="note"><b>Stage ${st}:</b> ${esc(P.run.stages[st].session)}. ${esc(P.run.note)}</p>
     <p class="note">Move on when: ${esc(P.run.stages[st].moveOn)}</p>
     <p class="note">${esc(P.run.nextMorningRule)}</p></div></details>`;
   const bp = c.backPain;
-  html += `<details><summary>Lower back ${bp != null ? `<span class="sub ${painClass(bp)}">· ${bp}/10 today</span>` : ''}</summary><div class="dd">${list(g.back.items)}<p class="note">${esc(P.blocks.backRoutine.note)}</p></div></details>`;
+  html += `<details><summary>Lower back ${bp != null ? `<span class="sub ${painClass(bp)}">· ${bp}/10 today</span>` : ''}</summary><div class="dd">${list(g.back.items)}</div></details>`;
   html += `<details><summary>Daily rules</summary><div class="dd">${list(g.daily.items)}</div></details>`;
   html += `<div class="lbl">Trends · last ${P.trends.days} days</div>${trends()}`;
   const th = settings().theme || P.appearance.default;
   html += `<div class="lbl">Appearance</div><div class="card"><div class="seg" style="display:flex">${P.appearance.options.map(o => `<button style="flex:1" data-act="theme" data-val="${o}" class="${th === o ? 'on' : ''}">${o[0].toUpperCase() + o.slice(1)}</button>`).join('')}</div></div>`;
-  html += `<details><summary>Backup</summary><div class="dd"><p class="note" style="margin-top:0">Everything you log lives on this phone. Copy a backup now and then, and paste it back if the phone ever loses it.</p>
+  html += `<details><summary>Backup</summary><div class="dd"><p class="note" style="margin-top:0">Your log only lives on this phone. Copy a backup now and then.</p>
     <div style="display:flex;gap:8px" class="mt"><button class="btn ghost sm" data-act="backup">Copy backup</button><button class="btn ghost sm" data-act="sheet" data-s="restore">Restore</button></div></div></details>`;
-  html += `<div class="card" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b>Version ${VERSION}</b><div class="sub">Your log is kept when you update.</div></div><button class="btn ghost sm" data-act="update">Update app</button></div>`;
+  html += `<div class="card" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b>Version ${VERSION}</b></div><button class="btn ghost sm" data-act="update">Update app</button></div>`;
   return html;
 }
 
@@ -607,12 +614,12 @@ function weekLine() {
   };
   const now = avgOf(0, 6), prev = avgOf(7, 13);
   const target = `Target: lose ${band[0]}–${band[1]} kg a week.`;
-  if (now == null || prev == null) return `<div class="weekline"><div class="sub">${esc(target)} Needs 3 weigh-ins in each of the last 2 weeks.</div></div>`;
+  if (now == null || prev == null) return `<div class="weekline"><div class="sub">${esc(target)} Needs 3 weigh-ins a week.</div></div>`;
   const loss = prev - now;
   const [cls, word] = loss > band[1] ? ['amber', 'faster than target'] : loss >= band[0] ? ['ok', 'on track'] : loss >= 0 ? ['amber', 'slower than target'] : ['amber', 'gaining'];
-  const change = loss >= 0 ? `−${loss.toFixed(2)} kg` : `+${(-loss).toFixed(2)} kg`;
+  const change = Math.abs(loss) < 0.005 ? '0.00 kg' : loss > 0 ? `−${loss.toFixed(2)} kg` : `+${(-loss).toFixed(2)} kg`;   // no "−0.00"
   return `<div class="weekline"><div><b class="num">${change}</b> <span class="sub">this week vs last</span> <span class="tag ${cls}">${word}</span></div>
-    <div class="sub">${esc(target)} ${esc(band[2] || '')}</div></div>`;
+    <div class="sub">${esc([target, band[2]].filter(Boolean).join(' '))}</div></div>`;
 }
 
 /* ----- Sheets ----- */
@@ -631,11 +638,11 @@ function viewSheet() {
         <div class="grow"><b>${esc(s.name)}</b><div class="sub">${s.minutes} min · ${esc(s.where || '')}${id === sched ? ' · scheduled' : ''}${s.hard ? ' · hard' : ''}</div></div></button>`).join('')}`;
   }
   if (sh.type === 'export') {
-    return `<h2>Copy week for Claude</h2><div class="sub">Last 7 days. Paste it into the chat.</div><pre class="export" id="exportText">${esc(exportText())}</pre>
+    return `<h2>Copy week for Claude</h2><div class="sub">Last 7 days</div><pre class="export" id="exportText">${esc(exportText())}</pre>
       <button class="btn" data-act="copyExport">Copy</button>`;
   }
   if (sh.type === 'restore') {
-    return `<h2>Restore</h2><p class="note">Paste a backup. The days in it overwrite the same days on this phone. Everything else stays.</p><textarea class="field mt" id="restoreText"></textarea>
+    return `<h2>Restore</h2><p class="note">Paste a backup. Its days overwrite the same days here.</p><textarea class="field mt" id="restoreText"></textarea>
       <button class="btn mt" data-act="restore">Restore</button>`;
   }
   return '';
@@ -644,7 +651,7 @@ function viewSheet() {
 function threeHardWarning(k) {
   const hard = kk => { const s = P.sessions[sessionIdFor(kk)]; return s && s.hard; };
   if (!P.sessionEnd.warnIfThreeHardDaysInARow) return '';
-  if (hard(addDays(k, -1)) && hard(addDays(k, -2))) return 'The last two days were hard sessions. A third hard day in a row isn\'t in the plan; pick an easier one if you can.';
+  if (hard(addDays(k, -1)) && hard(addDays(k, -2))) return 'Third hard day in a row. Pick an easier one if you can.';
   return '';
 }
 
@@ -759,13 +766,14 @@ function holdStill(change) {
   const moved = ref.getBoundingClientRect().top - y;
   if (moved) ov.scrollTop += moved;
 }
-function startRest(sec) { holdStill(() => { S.rest = Date.now() + (sec || REST_SECONDS) * 1000; paintRest(); }); }
+function startRest(sec) { holdStill(() => { S.rest = Date.now() + (sec || REST_SECONDS) * 1000; S.restDate = S.date; paintRest(); }); }
 function paintRest() {
   const box = document.getElementById('restbox');
   if (!box) return;
   const left = S.rest ? Math.round((S.rest - Date.now()) / 1000) : 0;
   if (S.rest && left < -300) { S.rest = null; S.restBuzzed = false; }   // five minutes past done: clear it, nobody's waiting on it
-  if (!S.rest) { if (box.firstChild) box.innerHTML = ''; return; }
+  // the bar belongs to the day it was started on: it used to show up in tomorrow's session too if you looked ahead mid-rest
+  if (!S.rest || S.restDate !== S.date) { if (box.firstChild) box.innerHTML = ''; return; }
   const over = left <= 0, a = Math.abs(left);
   // Built once, then only the words and the clock change. It used to be rebuilt every second, and a tap on Dismiss
   // that landed during a rebuild was lost.
@@ -842,7 +850,7 @@ const ACT = {
     const sec = t.dataset.sec;
     if (sec === 'appts') setSetting('apptsSaved', true);
     else upd(S.date, d => { d.saved = d.saved || {}; d.saved[sec] = true; });
-    toast('Saved'); render();
+    render();   // the button itself turns into "Saved ✓"; a pop-up saying the same sat on top of it
   },
   openSession() { pushOverlay({ type: 'session' }); },
   library() { pushOverlay({ type: 'library' }); },
@@ -960,16 +968,21 @@ const ACT = {
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
 document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 
+/* Everything that changes a day. None of it runs on a day that hasn't come yet, whatever the screen shows. */
+const DAY_ACTS = ['tick', 'saveCheck', 'editCheck', 'cancelEdit', 'pickSession', 'loc', 'pain', 'swap', 'finish', 'water', 'move', 'swapMove'];
+const changesDay = t => { const a = t.dataset.act; return DAY_ACTS.includes(a) || (a === 'seg' && !!t.parentElement.dataset.save) || (a === 'saveSec' && t.dataset.sec !== 'appts') || (a === 'sheet' && t.dataset.s === 'change'); };
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]');
   if (!t || !ACT[t.dataset.act]) return;
   e.preventDefault();
+  if (t.disabled || (ahead(S.date) && changesDay(t))) return;
   ACT[t.dataset.act](t, e);
 });
 
 document.addEventListener('input', e => {
   const t = e.target, kind = t.dataset.in;
   if (!kind) return;
+  if (ahead(S.date) && kind !== 'appts') return;   // view-only day
   if (kind === 'painSlider') { const pv = $('#pv'); pv.textContent = t.value; pv.className = 'pain-val ' + painClass(+t.value); }
   if (kind === 'note') { upd(S.date, d => { d.notes = t.value; }); markDirty('today'); }
   if (kind === 'appts') { setSetting('appts', t.value); markDirty('appts'); }
@@ -986,8 +999,52 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.dataset.in === 'set' && t.value !== '') { S.restBuzzed = false; startRest(+t.dataset.rest); }
+  // the rest timer is for the session you're doing now, not for filling in yesterday's numbers
+  if (t.dataset.in === 'set' && t.value !== '' && S.date === today()) { S.restBuzzed = false; startRest(+t.dataset.rest); }
 });
+
+/* ---------- coming back to the app ---------- */
+/* Roll over to the new day when the app comes back to the front after midnight, but only if you were on "today".
+   (Before build 28 this ran on every return and threw you off any past day you were looking at.) */
+let seenToday = today();
+function newDayCheck() {
+  const t = today();
+  if (t === seenToday) return;
+  const wasOnToday = S.date === seenToday;
+  seenToday = t;
+  if (S.stack.length || S.sheet) return;   // mid-session past midnight: stay on the day the session started
+  if (wasOnToday) S.date = t;
+  render();
+}
+
+/* iPhones reload a home-screen app that has sat in the background for a while. If that happens mid-session,
+   reopen the session where it was (same scroll position, same open dropdowns, rest timer still running)
+   instead of dropping back to Today. Only for today's unfinished session, and only within two hours. */
+const UI_KEY = 'ui';
+function saveUi() {
+  try {
+    const first = S.stack[0];
+    // "leaving" is set while Back is closing a screen: if the page is going away because of that, don't remember the session as open
+    if (leaving || !first || first.type !== 'session' || S.date !== today()) { localStorage.removeItem(UI_KEY); return; }
+    const scroll = S.stack.length === 1 ? $('#overlay').scrollTop : (first.scroll || 0);
+    localStorage.setItem(UI_KEY, JSON.stringify({ t: Date.now(), date: S.date, sid: sessionIdFor(S.date), scroll, open: [...OPEN], rest: S.rest, restDate: S.restDate }));
+  } catch (e) { }
+}
+function restoreUi() {
+  try {
+    const u = JSON.parse(localStorage.getItem(UI_KEY) || 'null');
+    localStorage.removeItem(UI_KEY);
+    const k = today(), d = day(k);
+    if (!u || u.date !== k || Date.now() - u.t > 2 * 3600e3 || Date.now() < u.t || u.sid !== sessionIdFor(k) || !d.check || d.editCheck || (d.end && d.end.finished)) return;
+    (u.open || []).forEach(x => OPEN.add(x));
+    S.stack = [{ type: 'session', scroll: u.scroll || 0 }];
+    // Whatever this page's history entry was before the reload, it is Today now, and the session goes on top of it
+    // as a fresh entry. That way Back closes the session exactly as usual, on any phone.
+    history.replaceState(null, '');
+    history.pushState({ d: 1 }, '');
+    if (u.rest && u.restDate === k && u.rest > Date.now() - 300000) { S.rest = u.rest; S.restDate = k; S.restBuzzed = u.rest <= Date.now(); }
+  } catch (e) { }
+}
 
 /* ---------- start ---------- */
 async function boot() {
@@ -1007,10 +1064,23 @@ async function boot() {
     const od = LS.get(x); if (!od || !od.foodExtra) return;
     od.notes = [od.notes, 'Food: ' + od.foodExtra].filter(Boolean).join('\n'); delete od.foodExtra; LS.set(x, od);
   });
+  // Build 28, once: days that haven't come yet go back to the plan. Before this build you could still pick walk or ride,
+  // swap, change the session and type notes on them. A note typed there is kept. A day that somehow holds a real log
+  // (a morning check, sets, ticks) is left alone: that means the phone's date moved, not that someone was looking ahead.
+  const st1 = settings();
+  if (!st1.futureTidy) {
+    Object.keys(localStorage).filter(x => x.startsWith('day:') && ahead(x.slice(4))).forEach(x => {
+      const od = LS.get(x);
+      if (!od || od.check || od.sets || od.loads || od.end || od.done || od.water || od.loggedAs || od.bySession) return;
+      if (od.notes && String(od.notes).trim()) LS.set(x, { notes: od.notes }); else localStorage.removeItem(x);
+    });
+    st1.futureTidy = 28; LS.set('settings', st1);
+  }
   applyTheme();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
-  // roll the date over if the app stays open past midnight
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && S.date < today() && !S.stack.length) { S.date = today(); render(); } });
+  restoreUi();
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saveUi(); else newDayCheck(); });
+  window.addEventListener('pagehide', saveUi);
   render();
   try { if (sessionStorage.getItem('justUpdated')) { sessionStorage.removeItem('justUpdated'); toast(`Up to date · version ${VERSION}`, 2500); } } catch (e) { }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => { });
