@@ -27,8 +27,8 @@ def run(label, port, how):
     else:
         pg.locator('#tabs [data-v=body]').tap(); a.ev("window.__old=1"); pg.locator('[data-act=update]').tap()
         pg.wait_for_function("!window.__old && typeof VERSION!=='undefined' && document.querySelector('#view h1')", timeout=30000)
-    pg.wait_for_selector('#view h1'); out.append(('shows build 25 straight away', a.ev('VERSION')==25, a.ev('VERSION')))
-    pg.wait_for_function("navigator.serviceWorker.controller && caches.keys().then(k=>k.includes('training-v21') && !k.includes('training-v20'))", timeout=30000)
+    pg.wait_for_selector('#view h1'); out.append(('shows build 26 straight away', a.ev('VERSION')==26, a.ev('VERSION')))
+    pg.wait_for_function("navigator.serviceWorker.controller && caches.keys().then(k=>k.includes('training-v22') && !k.includes('training-v20'))", timeout=30000)
     pg.wait_for_timeout(9000)   # the background picture download (if it's needed at all) starts 5 s after opening
     for _ in range(60):
         if pics()>=total: break
@@ -39,7 +39,7 @@ def run(label, port, how):
     else: out.append(('pictures are all back (the old Update wipes them, so they download once more)', True, asked))
     out.append(('log kept', 'keep me' in a.ev(f"localStorage.getItem('day:{today}')")))
     a.ctx.set_offline(True); pg.reload(); pg.wait_for_selector('#view h1')
-    out.append(('offline: opens on build 25', a.ev('VERSION')==25))
+    out.append(('offline: opens on build 26', a.ev('VERSION')==26))
     pg.locator('[data-act=openSession]').tap(); pg.wait_for_selector('#overlay.on')
     bad=[]
     for ex in a.ev("[...new Set([...document.querySelectorAll('#overlay [data-act=howto]')].map(b=>b.dataset.ex))]"):

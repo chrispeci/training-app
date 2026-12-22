@@ -8,9 +8,9 @@
    "claude/meal-plan.md v4.0",
    "claude/health-admin.md (22 Dec 2026)"
   ],
-  "dataVersion": 14,
+  "dataVersion": 15,
   "updated": "2026-12-22",
-  "status": "dataVersion 14 (22 Dec 2026), build 25. New program: Upper A, Lower A, L-sit day, Upper B, Lower B, muscle-up day, boxing, all in supersets, on fixed days from Mon 28 Dec (Block 2). This week is shifted a day through overrides, with no hops or jogs (blocks with startsOn). Default day: morning walk or ride, session in the afternoon, with a swap button. Handstand ladder removed. Sauna stretches added. Hops and jogs are inside the bonus-day sessions. How-tos are three bullets plus stills. Normal days are the simple bowl twice (meal-plan.md v4.0, approved 22 Dec). Fast days are still the old ones and are the next job.",
+  "status": "dataVersion 15 (22 Dec 2026), build 26. New program: Upper A, Lower A, L-sit day, Upper B, Lower B, muscle-up day, boxing, all in supersets, on fixed days from Mon 28 Dec (Block 2). This week is shifted a day through overrides, with no hops or jogs (blocks with startsOn). Default day: morning walk or ride, session in the afternoon, with a swap button. Handstand ladder removed. Sauna stretches added. Hops and jogs are inside the bonus-day sessions. How-tos are three bullets plus stills. Normal days are the simple bowl twice (meal-plan.md v4.0, approved 22 Dec). Fast days keep their fish, edamame and sauces, with the same rice pouch and frozen veg as normal days (22 Dec). A teaspoon of honey in every shake.",
   "planFrom": "2026-12-22"
  },
  "block": {
@@ -1775,6 +1775,10 @@
       [
        "Banana",
        "1"
+      ],
+      [
+       "Honey",
+       "1 tsp"
       ]
      ]
     },
@@ -1885,8 +1889,8 @@
      ]
     },
     "dayTotal": {
-     "beef": "~2,380 kcal · ~189 g protein",
-     "chicken": "~2,270 kcal · ~197 g protein"
+     "beef": "~2,400 kcal · ~189 g protein",
+     "chicken": "~2,290 kcal · ~197 g protein"
     }
    },
    "fast": {
@@ -1911,6 +1915,10 @@
        "handful"
       ],
       [
+       "Honey",
+       "1 tsp"
+      ],
+      [
        "Water",
        ""
       ]
@@ -1921,19 +1929,27 @@
      "name": "Lunch",
      "items": [
       [
-       "Fast-day lunch container",
-       "1"
-      ],
-      [
        "Tuna in springwater",
        "185 g tin"
+      ],
+      [
+       "Microwave rice pouch",
+       "250 g"
+      ],
+      [
+       "Frozen veg",
+       "1 cup"
+      ],
+      [
+       "Edamame",
+       "150 g"
       ],
       [
        "Lemon tahini",
        "half the jar"
       ]
      ],
-     "note": "Lunch container: 200 g rice, 150 g broccoli, 150 g edamame. About 730 kcal, 61 g protein."
+     "note": "Microwave the veg and edamame together 4–5 min, until steaming hot. Then the rice pouch. About 910 kcal, 64 g protein."
     },
     "dinner": {
      "time": "by 7:00",
@@ -1948,13 +1964,21 @@
        "half the jar"
       ],
       [
-       "Fast-day dinner container",
-       "1"
+       "Microwave rice pouch",
+       "250 g"
+      ],
+      [
+       "Frozen veg",
+       "1 cup"
+      ],
+      [
+       "Edamame",
+       "150 g"
       ]
      ],
-     "note": "Salmon skin-down at 200 °C for 12–15 min (20 min from frozen). Dinner container: 250 g rice, 200 g broccoli, 150 g edamame. About 1,140 kcal, 80 g protein."
+     "note": "Salmon skin-down at 200 °C for 12–15 min (20 min from frozen). Veg, edamame and rice in the microwave, same as lunch. About 1,240 kcal, 80 g protein."
     },
-    "dayTotal": "~2,360 kcal · ~187 g protein"
+    "dayTotal": "~2,660 kcal · ~190 g protein"
    }
   },
   "shopping": {
@@ -1984,7 +2008,7 @@
      "items": [
       [
        "Microwave rice pouches 250 g",
-       "10"
+       "14"
       ],
       [
        "Frozen mixed veg 1 kg",
@@ -2009,7 +2033,7 @@
      ]
     },
     {
-     "title": "Fast days (old meals, being redone)",
+     "title": "Fast days",
      "items": [
       [
        "Tuna in springwater 185 g",
@@ -2024,10 +2048,6 @@
        "3"
       ],
       [
-       "Frozen broccoli 1 kg",
-       "1"
-      ],
-      [
        "Lemon",
        "1"
       ],
@@ -2035,7 +2055,7 @@
        "Garlic bulb",
        "1"
       ],
-      "Jasmine rice, tahini, soy sauce, fresh ginger: top up when low"
+      "Tahini, soy sauce, fresh ginger: top up when low"
      ]
     },
     {
@@ -2084,16 +2104,15 @@
      ]
     },
     {
-     "title": "Fast-day prep",
-     "sub": "Sunday · old meals, being redone",
+     "title": "Fast-day sauces",
+     "sub": "Sunday · for Wed, Fri",
      "steps": [
-      "Rice: rinse 1⅔ cups (about 330 g) jasmine rice. Add 2½ cups water and a pinch of salt. Boil, lid on, lowest heat 12–15 min, then off the heat 10 min. Spread out to cool.",
-      "Pack 4 containers. 2 lunch: 200 g rice, 150 g frozen broccoli, 150 g edamame. 2 dinner: 250 g rice, 200 g frozen broccoli, 150 g edamame. Freeze them.",
-      "Make the lemon tahini and the honey-soy glaze."
+      "Make the lemon tahini and the honey-soy glaze (under Sauces).",
+      "Freeze the 2 salmon fillets."
      ]
     }
    ],
-   "nightly": "Move tomorrow's tubs (or fast-day containers and salmon) from freezer to fridge. For work, pack a tub, a rice pouch and a cup of frozen veg.",
+   "nightly": "Move tomorrow's tubs (or the salmon) from freezer to fridge. For work, pack a tub, a rice pouch and a cup of frozen veg. Before a fast day: tuna, a rice pouch, the tahini, and the veg and edamame in one container.",
    "recipes": {
     "beef": {
      "name": "BBQ mince",

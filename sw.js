@@ -3,7 +3,7 @@
 // next open, and fall back to the saved copy when there's no signal or it's slow.
 // Pictures, icons and fonts: saved copy first. They don't change, and they're kept from build to build,
 // so an update doesn't make the phone download every picture again.
-const CACHE = 'training-v21';       // app files. Bump with every build.
+const CACHE = 'training-v22';       // app files. Bump with every build.
 const KEEP = 'training-photos-1';   // pictures, icons, fonts. Bump only when a picture is replaced under the same file name.
 const CORE = ['./', 'index.html', 'app.css', 'app.js', 'manifest.webmanifest',
   'data/program.json', 'data/howto.json', 'icons/icon-192.png'];
@@ -45,7 +45,7 @@ self.addEventListener('fetch', e => {
   if (url.searchParams.has('fresh')) return; // the Update button asking the server directly: stay out of the way
 
   const staticFile = fonts || /\/(photos|icons)\//.test(url.pathname);
-  // One saved copy per file. The ?v=25 on the script and style addresses is only there to get past the
+  // One saved copy per file. The ?v= number on the script and style addresses is only there to get past the
   // browser's own cache, so it isn't part of the name the copy is saved under.
   const key = sameOrigin ? url.origin + url.pathname : e.request;
   e.respondWith(caches.open(staticFile ? KEEP : CACHE).then(async cache => {
