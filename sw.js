@@ -3,7 +3,7 @@
 // next open, and fall back to the saved copy when there's no signal or it's slow.
 // Pictures, icons and fonts: saved copy first. They don't change, and they're kept from build to build,
 // so an update doesn't make the phone download every picture again.
-const CACHE = 'training-v22';       // app files. Bump with every build.
+const CACHE = 'training-v23';       // app files. Bump with every build.
 const KEEP = 'training-photos-1';   // pictures, icons, fonts. Bump only when a picture is replaced under the same file name.
 const CORE = ['./', 'index.html', 'app.css', 'app.js', 'manifest.webmanifest',
   'data/program.json', 'data/howto.json', 'icons/icon-192.png'];

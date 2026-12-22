@@ -245,7 +245,7 @@ if group('misc'):
     ok('lines that can\'t be read are flagged', "2 lines can't be read" in nt, [l for l in nt.split('\n') if 'read' in l])
     ta=pg.locator('[data-in=appts]'); ta.fill('2027-03-04 | 9:00 am | Real one'); pg.locator('[data-act=saveSec][data-sec=appts]').tap(); pg.wait_for_timeout(120)
     ok('the flag goes once the lines are fixed', "can't be read" not in a.text())
-    ok('version 26 on Body', 'Version 26' in a.text())
+    ok('version 27 on Body', 'Version 27' in a.text())
     ex=a.ev('exportText()'); dl=block(ex,'Wed 16 Dec')
     ok('a day from before this program is not given a new session name', dl.startswith('Wed 16 Dec · older program · fast day') and 'L-sit' not in dl and 'Upper' not in dl, dl)
     ok('numbers from the old program are still sent', 'A1 (older program) @ 10 kg: 5, 5' in dl and 'handstandWall (older program): 20' in dl and 'Session finished · soreness 2/4' in dl, dl)

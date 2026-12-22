@@ -89,7 +89,7 @@ try:
     pg.click('[data-act=protein]'); ft=pg.inner_text('#view'); ok('beef week','Beef mince tub' in ft and 'Chicken breast' not in ft); pg.click('[data-act=protein]')
     od=json.loads(pg.evaluate("localStorage.getItem('day:2026-12-16')")); ok('old food note moved',od['notes']=='old day\nFood: pizza' and 'foodExtra' not in od,od)
     pg.evaluate("()=>{S.view='today';S.date='2026-12-22';render();}"); ok('one notes box on today',pg.locator('#view textarea').count()==1 and 'ADDITIONAL NOTES' in pg.inner_text('#view').upper()); pg.fill('[data-in=note]','one box test'); ok('note exported','Notes: one box test' in pg.evaluate("exportText()")); fcheck('food')
-    pg.evaluate("()=>{S.view='body'; render();}"); bt=pg.inner_text('#view'); fcheck('body'); ok('body tab','Hops + jogs' in bt and 'Version 26' in bt and 'Plyos' not in bt)
+    pg.evaluate("()=>{S.view='body'; render();}"); bt=pg.inner_text('#view'); fcheck('body'); ok('body tab','Hops + jogs' in bt and 'Version 27' in bt and 'Plyos' not in bt)
     import re as _re
     _ix=open(ROOT+'/index.html').read(); _sw=open(ROOT+'/sw.js').read(); _v=str(pg.evaluate('VERSION'))
     ok('build number is the same everywhere', _re.search(r'name="app-version" content="(\d+)"',_ix).group(1)==_v and _re.findall(r'app\.(?:css|js)\?v=(\d+)',_ix)==[_v,_v] and int(_re.search(r"training-v(\d+)",_sw).group(1))==int(_v)-4, (_v,_re.findall(r'\?v=(\d+)',_ix),_re.search(r"training-v(\d+)",_sw).group(1)))

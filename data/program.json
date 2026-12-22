@@ -8,9 +8,9 @@
    "claude/meal-plan.md v4.0",
    "claude/health-admin.md (22 Dec 2026)"
   ],
-  "dataVersion": 15,
+  "dataVersion": 16,
   "updated": "2026-12-22",
-  "status": "dataVersion 15 (22 Dec 2026), build 26. New program: Upper A, Lower A, L-sit day, Upper B, Lower B, muscle-up day, boxing, all in supersets, on fixed days from Mon 28 Dec (Block 2). This week is shifted a day through overrides, with no hops or jogs (blocks with startsOn). Default day: morning walk or ride, session in the afternoon, with a swap button. Handstand ladder removed. Sauna stretches added. Hops and jogs are inside the bonus-day sessions. How-tos are three bullets plus stills. Normal days are the simple bowl twice (meal-plan.md v4.0, approved 22 Dec). Fast days keep their fish, edamame and sauces, with the same rice pouch and frozen veg as normal days (22 Dec). A teaspoon of honey in every shake.",
+  "status": "dataVersion 16 (22 Dec 2026), build 27. New program: Upper A, Lower A, L-sit day, Upper B, Lower B, muscle-up day, boxing, all in supersets, on fixed days from Mon 28 Dec (Block 2). This week is shifted a day through overrides, with no hops or jogs (blocks with startsOn). Default day: morning walk or ride, session in the afternoon, with a swap button. Handstand ladder removed. Sauna stretches added. Hops and jogs are inside the bonus-day sessions. How-tos are three bullets plus stills. Normal days are the simple bowl twice (meal-plan.md v4.0, approved 22 Dec). Fast days keep their fish and edamame, use hot sauce or his own pick (tahini and glaze dropped), with the same rice pouch and frozen veg as normal days (22 Dec). A teaspoon of honey in every shake.",
   "planFrom": "2026-12-22"
  },
  "block": {
@@ -1748,7 +1748,7 @@
    "onWakingMl": 500
   },
   "creatine": "5 g",
-  "fastDayRule": "No meat, dairy or eggs. Fish is fine. No added oil (tahini is fine). No dessert, it's dairy. Protein isn't checked against target on fast days.",
+  "fastDayRule": "No meat, dairy or eggs. Fish is fine. No added oil, but the bit in the rice pouches is OK. Any sauce with no dairy or egg in it (so no normal mayo, ranch or creamy ones). No dessert, it's dairy. Protein isn't checked against target on fast days.",
   "targets": {
    "kcal": 2350,
    "proteinG": 190,
@@ -1945,11 +1945,11 @@
        "150 g"
       ],
       [
-       "Lemon tahini",
-       "half the jar"
+       "Hot sauce, or your pick",
+       "any amount"
       ]
      ],
-     "note": "Microwave the veg and edamame together 4–5 min, until steaming hot. Then the rice pouch. About 910 kcal, 64 g protein."
+     "note": "Microwave the veg and edamame together 4–5 min, until steaming hot. Then the rice pouch. About 780 kcal, 60 g protein."
     },
     "dinner": {
      "time": "by 7:00",
@@ -1960,8 +1960,8 @@
        "250 g"
       ],
       [
-       "Honey-soy glaze, brushed on",
-       "half the jar"
+       "BBQ rub on the salmon",
+       "1 tsp"
       ],
       [
        "Microwave rice pouch",
@@ -1974,11 +1974,15 @@
       [
        "Edamame",
        "150 g"
+      ],
+      [
+       "Hot sauce, or your pick",
+       "any amount"
       ]
      ],
-     "note": "Salmon skin-down at 200 °C for 12–15 min (20 min from frozen). Veg, edamame and rice in the microwave, same as lunch. About 1,240 kcal, 80 g protein."
+     "note": "Salmon skin-down at 200 °C for 12–15 min (20 min from frozen). Veg, edamame and rice in the microwave, same as lunch. About 1,150 kcal, 78 g protein."
     },
-    "dayTotal": "~2,660 kcal · ~190 g protein"
+    "dayTotal": "~2,440 kcal · ~184 g protein"
    }
   },
   "shopping": {
@@ -2046,16 +2050,7 @@
       [
        "Edamame 200 g (Umami, Woolworths)",
        "3"
-      ],
-      [
-       "Lemon",
-       "1"
-      ],
-      [
-       "Garlic bulb",
-       "1"
-      ],
-      "Tahini, soy sauce, fresh ginger: top up when low"
+      ]
      ]
     },
     {
@@ -2088,7 +2083,8 @@
        "chicken": "Cook 1.5 kg chicken breast."
       },
       "Split it evenly into 6 tubs.",
-      "Mon and Tue tubs (4) in the fridge. Thu tubs (2) in the freezer."
+      "Mon and Tue tubs (4) in the fridge. Thu tubs (2) in the freezer.",
+      "Freeze the 2 salmon fillets for Wed and Fri."
      ]
     },
     {
@@ -2102,17 +2098,9 @@
       "Split it evenly into 4 tubs.",
       "Sat tubs (2) in the fridge. Sun tubs (2) in the freezer."
      ]
-    },
-    {
-     "title": "Fast-day sauces",
-     "sub": "Sunday · for Wed, Fri",
-     "steps": [
-      "Make the lemon tahini and the honey-soy glaze (under Sauces).",
-      "Freeze the 2 salmon fillets."
-     ]
     }
    ],
-   "nightly": "Move tomorrow's tubs (or the salmon) from freezer to fridge. For work, pack a tub, a rice pouch and a cup of frozen veg. Before a fast day: tuna, a rice pouch, the tahini, and the veg and edamame in one container.",
+   "nightly": "Move tomorrow's tubs (or the salmon) from freezer to fridge. For work, pack a tub, a rice pouch and a cup of frozen veg. Before a fast day: tuna, a rice pouch, and the veg and edamame in one container.",
    "recipes": {
     "beef": {
      "name": "BBQ mince",
@@ -2176,18 +2164,7 @@
      ]
     }
    },
-   "sauces": [
-    {
-     "name": "Lemon tahini",
-     "use": "Fast-day lunch. Make it Sunday; half on Wed, half on Fri.",
-     "text": "2 tbsp tahini, juice of ½ lemon, ½ crushed garlic clove, 2–3 tbsp water, pinch of salt. It thickens first, then goes smooth as you stir."
-    },
-    {
-     "name": "Honey-soy glaze",
-     "use": "Fast-day salmon. Make it Sunday; half on Wed, half on Fri.",
-     "text": "2 tbsp soy sauce, 2 tbsp honey, 1 crushed garlic clove, 1 tsp grated ginger. Brush on the salmon before it goes in the oven."
-    }
-   ],
+   "sauces": [],
    "summary": "Sunday and Thursday night"
   }
  },
