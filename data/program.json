@@ -5,12 +5,12 @@
   "basedOn": [
    "claude/sessions-v2.md (22 Dec 2026)",
    "claude/program.md v2.0",
-   "claude/meal-plan.md v3.3",
+   "claude/meal-plan.md v4.0",
    "claude/health-admin.md (22 Dec 2026)"
   ],
-  "dataVersion": 12,
+  "dataVersion": 13,
   "updated": "2026-12-22",
-  "status": "dataVersion 12 (22 Dec 2026), build 22. New program: Upper A, Lower A, L-sit day, Upper B, Lower B, muscle-up day, boxing, all in supersets, on fixed days from Mon 28 Dec (Block 2). This week is shifted a day through overrides, with no hops or jogs (blocks with startsOn). Default day: morning walk or ride, session in the afternoon, with a swap button. Handstand ladder removed. Sauna stretches added. Hops and jogs are inside the bonus-day sessions. How-tos are three bullets plus stills. Food unchanged from dataVersion 11 (meal-plan.md v3.3); the food rebuild is the next job."
+  "status": "dataVersion 13 (22 Dec 2026), build 24. New program: Upper A, Lower A, L-sit day, Upper B, Lower B, muscle-up day, boxing, all in supersets, on fixed days from Mon 28 Dec (Block 2). This week is shifted a day through overrides, with no hops or jogs (blocks with startsOn). Default day: morning walk or ride, session in the afternoon, with a swap button. Handstand ladder removed. Sauna stretches added. Hops and jogs are inside the bonus-day sessions. How-tos are three bullets plus stills. Normal days are the simple bowl twice (meal-plan.md v4.0, approved 22 Dec). Fast days are still the old ones and are the next job."
  },
  "block": {
   "number": 2,
@@ -1749,7 +1749,7 @@
   "creatine": "5 g",
   "fastDayRule": "No meat, dairy or eggs. Fish is fine. No added oil (tahini is fine). No dessert, it's dairy. Protein isn't checked against target on fast days.",
   "targets": {
-   "kcal": 2450,
+   "kcal": 2350,
    "proteinG": 190,
    "note": "Shown for reference only. The app doesn't count calories."
   },
@@ -1782,23 +1782,43 @@
      "name": "Lunch",
      "beef": [
       [
-       "Bolognese container",
+       "Beef mince tub",
        "1"
       ],
       [
-       "Smoky chilli yoghurt, cold, on top after reheating",
-       "3 tbsp"
+       "Microwave rice pouch",
+       "250 g"
+      ],
+      [
+       "Frozen veg",
+       "1 cup"
+      ],
+      [
+       "Hot sauce",
+       "as much as you like"
       ]
      ],
      "chicken": [
       [
-       "Marry Me chicken container",
+       "Chicken tub",
        "1"
+      ],
+      [
+       "Microwave rice pouch",
+       "250 g"
+      ],
+      [
+       "Frozen veg",
+       "1 cup"
+      ],
+      [
+       "Hot sauce",
+       "as much as you like"
       ]
      ],
      "note": {
-      "beef": "Each container: 250 g mince (raw weight), 100 g pasta (dry weight), ½ tin tomatoes, ½ carrot, 30 g spinach, 10 g parmesan. About 830 kcal, 73 g protein.",
-      "chicken": "Each container: 200 g chicken (raw weight), 100 g pasta (dry weight), 125 g broccoli, 75 g cherry tomatoes, 25 g cream cheese, 30 g spinach, 10 g parmesan. About 835 kcal, 72 g protein."
+      "beef": "Each tub is 250 g mince (raw weight). About 820 kcal, 67 g protein.",
+      "chicken": "Each tub is 250 g chicken breast (raw weight). About 765 kcal, 71 g protein."
      }
     },
     "dinner": {
@@ -1806,23 +1826,43 @@
      "name": "Dinner",
      "beef": [
       [
-       "Bolognese container",
+       "Beef mince tub",
        "1"
       ],
       [
-       "Smoky chilli yoghurt, cold, on top after reheating",
-       "3 tbsp"
+       "Microwave rice pouch",
+       "250 g"
+      ],
+      [
+       "Frozen veg",
+       "1 cup"
+      ],
+      [
+       "Hot sauce",
+       "as much as you like"
       ]
      ],
      "chicken": [
       [
-       "Marry Me chicken container",
+       "Chicken tub",
        "1"
+      ],
+      [
+       "Microwave rice pouch",
+       "250 g"
+      ],
+      [
+       "Frozen veg",
+       "1 cup"
+      ],
+      [
+       "Hot sauce",
+       "as much as you like"
       ]
      ],
      "note": {
-      "beef": "Each container: 250 g mince (raw weight), 100 g pasta (dry weight), ½ tin tomatoes, ½ carrot, 30 g spinach, 10 g parmesan. About 830 kcal, 73 g protein.",
-      "chicken": "Each container: 200 g chicken (raw weight), 100 g pasta (dry weight), 125 g broccoli, 75 g cherry tomatoes, 25 g cream cheese, 30 g spinach, 10 g parmesan. About 835 kcal, 72 g protein."
+      "beef": "Each tub is 250 g mince (raw weight). About 820 kcal, 67 g protein.",
+      "chicken": "Each tub is 250 g chicken breast (raw weight). About 765 kcal, 71 g protein."
      }
     },
     "dessert": {
@@ -1844,8 +1884,8 @@
      ]
     },
     "dayTotal": {
-     "beef": "~2,470 kcal · ~209 g protein",
-     "chicken": "~2,410 kcal · ~199 g protein"
+     "beef": "~2,380 kcal · ~189 g protein",
+     "chicken": "~2,270 kcal · ~197 g protein"
     }
    },
    "fast": {
@@ -1919,8 +1959,36 @@
   "shopping": {
    "lists": [
     {
+     "title": "Beef week",
+     "when": "beef",
+     "items": [
+      [
+       "Extra-lean beef mince 500 g",
+       "5"
+      ]
+     ]
+    },
+    {
+     "title": "Chicken week",
+     "when": "chicken",
+     "items": [
+      [
+       "Chicken breast",
+       "2.5 kg"
+      ]
+     ]
+    },
+    {
      "title": "Every week",
      "items": [
+      [
+       "Microwave rice pouches 250 g",
+       "10"
+      ],
+      [
+       "Frozen mixed veg 1 kg",
+       "2"
+      ],
       [
        "Bananas",
        "7"
@@ -1930,25 +1998,18 @@
        "2"
       ],
       [
-       "Pasta, rigatoni or penne, 500 g",
-       "2"
+       "Full cream milk",
+       "2 L"
       ],
       [
-       "Baby spinach (1 large bag)",
-       "300 g"
-      ],
-      [
-       "Parmesan (a 200 g block lasts the fortnight)",
-       "100 g"
-      ],
-      [
-       "Garlic bulbs",
-       "2"
-      ],
-      [
-       "Lemon",
-       "1"
-      ],
+       "Greek yoghurt, plain",
+       "1 kg"
+      ]
+     ]
+    },
+    {
+     "title": "Fast days (old meals, being redone)",
+     "items": [
       [
        "Tuna in springwater 185 g",
        "2"
@@ -1960,100 +2021,30 @@
       [
        "Edamame 200 g (Umami, Woolworths)",
        "3"
-      ]
-     ]
-    },
-    {
-     "title": "Beef week",
-     "when": "beef",
-     "items": [
-      [
-       "Extra-lean beef mince 500 g",
-       "5"
       ],
       [
-       "Diced tomatoes 400 g tin",
-       "5"
-      ],
-      [
-       "Tomato paste (a 500 g jar lasts 2 beef weeks)",
-       "10 tbsp"
-      ],
-      [
-       "Brown onions",
-       "3"
-      ],
-      [
-       "Carrots",
-       "5"
-      ],
-      [
-       "Limes",
-       "2"
-      ],
-      [
-       "Full cream milk",
-       "2 L"
-      ],
-      [
-       "Greek yoghurt, plain",
-       "1.3 kg"
-      ],
-      [
-       "Frozen broccoli",
-       "1 kg"
-      ]
-     ]
-    },
-    {
-     "title": "Chicken week",
-     "when": "chicken",
-     "items": [
-      [
-       "Chicken breast",
-       "2 kg"
-      ],
-      [
-       "Cherry tomatoes 250 g punnet",
-       "3"
-      ],
-      [
-       "Sun-dried tomatoes, jar (150 g drained)",
+       "Frozen broccoli 1 kg",
        "1"
       ],
       [
-       "Cream cheese, regular, 250 g block",
+       "Lemon",
        "1"
       ],
       [
-       "Full cream milk",
-       "3 L"
+       "Garlic bulb",
+       "1"
       ],
-      [
-       "Greek yoghurt, plain",
-       "750 g"
-      ],
-      [
-       "Frozen broccoli",
-       "2 kg"
-      ]
+      "Jasmine rice, tahini, soy sauce, fresh ginger: top up when low"
      ]
     },
     {
      "title": "Top up when low",
      "items": [
-      "Jasmine rice (about 330 g a week, so 1 kg every 3 weeks)",
+      "BBQ rub",
+      "Frank's RedHot or sriracha",
       "Rolled oats (1 kg every 3–4 weeks)",
-      "Olive oil",
       "Honey",
-      "Soy sauce",
-      "Tahini",
-      "Fresh ginger",
-      "Dried oregano",
-      "Italian herbs",
-      "Smoked paprika",
-      "Chilli flakes",
-      "Salt"
+      "Olive oil"
      ]
     },
     {
@@ -2065,247 +2056,107 @@
    ]
   },
   "cook": {
-   "intro": "Two cooks a week. Every container is the same. The recipe is written for 1 day (2 containers): Sunday you make 3 days' worth, Thursday 2 days' worth.",
+   "intro": "Two cooks a week, meat only. Every tub is the same. Rice and veg get microwaved when you eat.",
    "sessions": [
     {
      "title": "Sunday cook",
-     "sub": "covers Mon–Thu · about 75 min",
+     "sub": "covers Mon, Tue, Thu · 6 tubs",
      "steps": [
-      "Rice for both fast days: rinse 1⅔ cups (about 330 g) jasmine rice. Add 2½ cups water and a pinch of salt. Boil, lid on, lowest heat 12–15 min, then off the heat 10 min. Spread out to cool.",
       {
-       "beef": "Cook 3 days of bolognese (the Sun column in the recipe). That's 6 containers.",
-       "chicken": "Cook 3 days of Marry Me chicken (the Sun column in the recipe). That's 6 containers."
+       "beef": "Cook 1.5 kg mince (3 packs).",
+       "chicken": "Cook 1.5 kg chicken breast."
       },
-      {
-       "beef": "While it cooks, make the sauces: chilli yoghurt, lemon tahini, honey-soy glaze.",
-       "chicken": "While it cooks, make the sauces: lemon tahini, honey-soy glaze."
-      },
-      "Pack 4 fast-day containers. 2 lunch: 200 g rice, 150 g frozen broccoli, 150 g edamame. 2 dinner: 250 g rice, 200 g frozen broccoli, 150 g edamame. Label them Wed and Fri.",
-      "Portion the main: weigh the empty pot, weigh it full, subtract, divide by 6. Fill 6 containers to that weight.",
-      "Mon and Tue mains go in the fridge. Thu mains and all 4 fast-day containers go in the freezer."
+      "Split it evenly into 6 tubs.",
+      "Mon and Tue tubs (4) in the fridge. Thu tubs (2) in the freezer."
      ]
     },
     {
      "title": "Thursday night cook",
-     "sub": "covers Fri–Sun · about 40 min",
+     "sub": "covers Sat, Sun · 4 tubs",
      "steps": [
       {
-       "beef": "Cook 2 days of bolognese (the Thu column). That's 4 containers: weigh the total, divide by 4.",
-       "chicken": "Cook 2 days of Marry Me chicken (the Thu column). That's 4 containers: weigh the total, divide by 4."
+       "beef": "Cook 1 kg mince (2 packs).",
+       "chicken": "Cook 1 kg chicken breast."
       },
-      {
-       "beef": "Make one more batch of chilli yoghurt, same recipe. A little will be left over."
-      },
-      "Sat mains go in the fridge, Sun mains in the freezer. Move Friday's fast-day containers and salmon to the fridge."
+      "Split it evenly into 4 tubs.",
+      "Sat tubs (2) in the fridge. Sun tubs (2) in the freezer."
+     ]
+    },
+    {
+     "title": "Fast-day prep",
+     "sub": "Sunday · old meals, being redone",
+     "steps": [
+      "Rice: rinse 1⅔ cups (about 330 g) jasmine rice. Add 2½ cups water and a pinch of salt. Boil, lid on, lowest heat 12–15 min, then off the heat 10 min. Spread out to cool.",
+      "Pack 4 containers. 2 lunch: 200 g rice, 150 g frozen broccoli, 150 g edamame. 2 dinner: 250 g rice, 200 g frozen broccoli, 150 g edamame. Freeze them.",
+      "Make the lemon tahini and the honey-soy glaze."
      ]
     }
    ],
-   "nightly": "Move tomorrow's containers (and the salmon, the night before a fast day) from freezer to fridge. Reheat 3–4 min, stirring halfway, with a splash of water on the pasta, until steaming hot right through. Cold sauce goes on after.",
+   "nightly": "Move tomorrow's tubs (or fast-day containers and salmon) from freezer to fridge. For work, pack a tub, a rice pouch and a cup of frozen veg.",
    "recipes": {
     "beef": {
-     "name": "Beef bolognese",
+     "name": "BBQ mince",
      "cols": [
-      "1 day",
+      "1 tub",
       "Sun",
       "Thu"
      ],
      "ingredients": [
       [
        "Extra-lean beef mince",
-       "500 g",
+       "250 g",
        "1.5 kg",
        "1 kg"
       ],
       [
-       "Brown onion, diced",
-       "½",
-       "1½",
-       "1"
-      ],
-      [
-       "Carrot, grated",
-       "1",
-       "3",
-       "2"
-      ],
-      [
-       "Garlic cloves, crushed",
-       "2",
-       "6",
-       "4"
-      ],
-      [
-       "Diced tomatoes, 400 g tin",
-       "1",
-       "3",
-       "2"
-      ],
-      [
-       "Tomato paste",
-       "2 tbsp",
-       "6 tbsp",
-       "4 tbsp"
-      ],
-      [
-       "Dried oregano",
+       "BBQ rub",
        "1 tsp",
-       "3 tsp",
-       "2 tsp"
-      ],
-      [
-       "Salt",
-       "½ tsp",
-       "1½ tsp",
-       "1 tsp"
-      ],
-      [
-       "Olive oil",
-       "1 tsp",
-       "3 tsp",
-       "2 tsp"
-      ],
-      [
-       "Baby spinach",
-       "60 g",
-       "180 g",
-       "120 g"
-      ],
-      [
-       "Parmesan, grated",
-       "20 g",
-       "60 g",
-       "40 g"
-      ],
-      [
-       "Pasta, dry",
-       "200 g",
-       "600 g",
-       "400 g"
+       "6 tsp",
+       "4 tsp"
       ]
      ],
      "steps": [
-      "Brown the mince about 500 g at a time in a hot frypan, 6–8 min each, breaking it up. Crowding the pan steams it grey. Tip each batch into the big pot.",
-      "Same pan: oil, onion, carrot and garlic, 5 min until soft. Into the pot.",
-      "Add the tomatoes, paste, oregano, salt and some pepper. Simmer uncovered 15 min until thick.",
-      "Meanwhile boil the pasta 1 min less than the packet says. Drain.",
-      "Stir the spinach into the sauce until it wilts, then the pasta and parmesan."
+      "Hot frypan, 500 g at a time, 6–8 min, breaking it up until there's no pink.",
+      "Stir the rub through at the end.",
+      "To eat: microwave the meat and frozen veg together 3–4 min, stirring halfway, until steaming hot right through. Then heat the rice pouch (90 s, a bit longer in a small microwave). Sauce on top."
      ]
     },
     "chicken": {
-     "name": "Marry Me chicken",
+     "name": "BBQ chicken",
      "cols": [
-      "1 day",
+      "1 tub",
       "Sun",
       "Thu"
      ],
      "ingredients": [
       [
-       "Chicken breast, bite-size chunks",
-       "400 g",
-       "1.2 kg",
-       "800 g"
+       "Chicken breast",
+       "250 g",
+       "1.5 kg",
+       "1 kg"
       ],
       [
-       "Cherry tomatoes",
-       "150 g",
-       "450 g",
-       "300 g"
-      ],
-      [
-       "Sun-dried tomatoes, drained, chopped",
-       "30 g",
-       "90 g",
-       "60 g"
-      ],
-      [
-       "Garlic cloves, crushed",
-       "2",
-       "6",
-       "4"
+       "BBQ rub",
+       "1 tsp",
+       "6 tsp",
+       "4 tsp"
       ],
       [
        "Olive oil",
-       "1 tsp",
+       "½ tsp",
        "3 tsp",
        "2 tsp"
-      ],
-      [
-       "Italian herbs",
-       "1 tsp",
-       "3 tsp",
-       "2 tsp"
-      ],
-      [
-       "Smoked paprika",
-       "½ tsp",
-       "1½ tsp",
-       "1 tsp"
-      ],
-      [
-       "Salt",
-       "½ tsp",
-       "1½ tsp",
-       "1 tsp"
-      ],
-      [
-       "Chilli flakes",
-       "pinch",
-       "pinch",
-       "pinch"
-      ],
-      [
-       "Cream cheese, regular block",
-       "50 g",
-       "150 g",
-       "100 g"
-      ],
-      [
-       "Full cream milk",
-       "100 ml",
-       "300 ml",
-       "200 ml"
-      ],
-      [
-       "Parmesan, grated",
-       "20 g",
-       "60 g",
-       "40 g"
-      ],
-      [
-       "Pasta, dry",
-       "200 g",
-       "600 g",
-       "400 g"
-      ],
-      [
-       "Frozen broccoli",
-       "250 g",
-       "750 g",
-       "500 g"
-      ],
-      [
-       "Baby spinach",
-       "60 g",
-       "180 g",
-       "120 g"
       ]
      ],
      "steps": [
-      "Oven to 200 °C (180 °C fan).",
-      "In the baking dish: chicken, cherry tomatoes, sun-dried tomatoes, garlic, oil, herbs, paprika, salt and chilli. Toss. Sit the cream cheese in the middle. Use 2 dishes if it's piled up.",
-      "Bake 25 min, until the chicken is 75 °C in the middle or has no pink.",
-      "Meanwhile boil the pasta 1 min less than the packet says. Add the frozen broccoli for the last 3 min. Drain.",
-      "Out of the oven: stir the melted cream cheese through and squash the tomatoes. Add the milk, parmesan and spinach and stir until creamy. Mix in the pasta and broccoli (use the pasta pot if the dish is too small)."
+      "Cut thick breasts in half so they're flat. Rub with the oil and BBQ rub.",
+      "Air fryer, 180 °C, single layer, about 12–16 min, flipping halfway. It's done at 75 °C in the middle, no pink. Do it in batches.",
+      "Rest 5 min, then slice.",
+      "To eat: microwave the meat and frozen veg together 3–4 min, stirring halfway, until steaming hot right through. Then heat the rice pouch (90 s, a bit longer in a small microwave). Sauce on top."
      ]
     }
    },
    "sauces": [
-    {
-     "name": "Smoky chilli yoghurt",
-     "when": "beef",
-     "use": "On the bolognese, cold, 3 tbsp a container. Same batch Sunday and Thursday.",
-     "text": "270 g Greek yoghurt, 1 tsp smoked paprika, ½ tsp chilli flakes, 1 crushed garlic clove, juice of 1 lime, 1 tsp honey, ½ tsp salt. Stir."
-    },
     {
      "name": "Lemon tahini",
      "use": "Fast-day lunch. Make it Sunday; half on Wed, half on Fri.",

@@ -7,7 +7,7 @@ const DOW = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const DAYNAME = { sun: 'Sunday', mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday' };
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const REST_SECONDS = 60;
-const VERSION = 23; // shown at the bottom of Body, so you can tell which version the phone is running
+const VERSION = 24; // shown at the bottom of Body, so you can tell which version the phone is running
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -294,7 +294,7 @@ function viewDay(k, d) {
     const t = addDays(k, 1), ts = P.sessions[sessionIdFor(t)], tl = locFor(sessionIdFor(t), t), tst = '';
     html += `<button class="slimrow" data-act="day" data-n="1">Tomorrow <span class="sub">· ${esc(ts.name)}${tst ? ' · ' + esc(tst) : ''} · ${esc(tl ? (tl === 'home' ? 'Home' : 'Gym') : (ts.where || ''))}${planFor(t).fastDay ? ' · fast day' : ''}</span><span class="chev">›</span></button>`;
   }
-  html += `<div class="lbl">Notes</div><textarea class="field" data-in="note" placeholder="Anything for the weekly check-in">${esc(d.notes || '')}</textarea>${saveBtn('today')}`;
+  html += `<div class="lbl">Additional notes</div><textarea class="field" data-in="note" placeholder="Anything: food, training, knee, back, sleep">${esc(d.notes || '')}</textarea>${saveBtn('today')}`;
   return html;
 }
 
@@ -471,7 +471,7 @@ function viewFood() {
     <button class="tick ${done.creatine ? 'on' : ''}" data-act="tick" data-k="creatine" aria-label="Taken"></button></div></div>`;
   const total = fast ? meals.dayTotal : meals.dayTotal[pr];
   html += `<p class="note" style="margin:0 2px 4px">Day: ${esc(total)}</p>`;
-  html += `<div class="lbl">Ate something else?</div><textarea class="field" data-in="foodExtra" placeholder="What and roughly how much">${esc(d.foodExtra || '')}</textarea>${saveBtn('food')}`;
+  html += saveBtn('food');
 
   const sh = P.food.shopping, ck = P.food.cook;
   html += `<div class="lbl">This week · ${pr === 'beef' ? 'Beef' : 'Chicken'}</div>`;
@@ -835,7 +835,6 @@ document.addEventListener('input', e => {
   if (!kind) return;
   if (kind === 'painSlider') { const pv = $('#pv'); pv.textContent = t.value; pv.className = 'pain-val ' + painClass(+t.value); }
   if (kind === 'note') { upd(S.date, d => { d.notes = t.value; }); markDirty('today'); }
-  if (kind === 'foodExtra') { upd(S.date, d => { d.foodExtra = t.value; }); markDirty('food'); }
   if (kind === 'appts') { setSetting('appts', t.value); markDirty('appts'); }
   if (kind === 'load') {
     upd(S.date, d => { d.loads = d.loads || {}; d.loads[t.dataset.slot] = t.value; });
@@ -864,6 +863,11 @@ async function boot() {
   // One-off tidy for the new program (data 12): old starting weights and home/gym picks no longer apply.
   const st0 = settings();
   if ((st0.dataSeen || 0) < 12) { if (st0.loads) { delete st0.loads.legPress; delete st0.loads.trapBarDeadlift; } delete st0.loc; delete st0.rungs; st0.dataSeen = 12; LS.set('settings', st0); }
+  // Build 24: one notes box. Anything typed in the old food box moves into that day's notes.
+  Object.keys(localStorage).filter(x => x.startsWith('day:')).forEach(x => {
+    const od = LS.get(x); if (!od || !od.foodExtra) return;
+    od.notes = [od.notes, 'Food: ' + od.foodExtra].filter(Boolean).join('\n'); delete od.foodExtra; LS.set(x, od);
+  });
   applyTheme();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   // roll the date over if the app stays open past midnight
